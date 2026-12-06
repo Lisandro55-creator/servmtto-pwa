@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#161b29" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ServMtto" />
+  <title>ServMtto • Control de Equipos</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0f1219;
+      --surface: #181d2a;
+      --surface-2: #22293a;
+      --surface-3: #2b3347;
+      --border: #333d54;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #fb923c;
+      --accent-dark: #ea580c;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 18, 25, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 17px;
+      transition: 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--surface-2); }
+    .icon-btn.accent { color: var(--accent); }
+    .icon-btn.blue { color: #60a5fa; }
+
+    /* Search & Chips */
+    .search-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      white-space: nowrap;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: rgba(251, 146, 60, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Grid de equipos */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: #475569;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .eq-code {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+    }
+
+    .eq-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+
+    .eq-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-fail { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge-out { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+    .card-info {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      display: grid;
+      gap: 4px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--accent); color: #111827; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-full { width: 100%; padding: 13px; font-size: 15px; }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: var(--accent);
+      color: #111827;
+      border: none;
+      font-size: 28px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      z-index: 30;
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .textarea { min-height: 78px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+
+    .preselected-box {
+      background: rgba(251, 146, 60, 0.12);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .priority-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .prio-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .prio-btn.selected {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: #60a5fa;
+      color: #93c5fd;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:var(--accent);">SERVMTTO • WEB & PWA</div>
+      <h1 style="margin:6px 0 4px;font-size:24px;">Control de Equipos</h1>
+      <p style="margin:0 0 18px;color:var(--muted);font-size:13px;">Ingresa con tu usuario y PIN asignado</p>
+
+      <div class="field">
+        <label>Usuario</label>
+        <input id="loginUser" class="input" placeholder="Ej. admin o lisandro" autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label>PIN</label>
+        <input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="••••" autocomplete="current-password" />
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="iniciarSesion()">Ingresar</button>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+        <span id="syncLoginStatus" style="font-size:12px;color:var(--muted);">Conectando...</span>
+        <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="abrirModalUrl()">URL Script</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA PRINCIPAL -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <h1 class="brand-title">Control de Equipos</h1>
+          <div id="userSubtitle" class="brand-sub">Cargando...</div>
+        </div>
+        <div class="icon-actions">
+          <button id="btnNuevoEquipoTop" class="icon-btn accent hidden" title="Nuevo equipo" onclick="abrirModalEquipo()">＋</button>
+          <button id="btnUsuariosTop" class="icon-btn blue hidden" title="Usuarios" onclick="abrirModalUsuarios()">👥</button>
+          <button class="icon-btn" title="Sincronizar" onclick="cargarDatos(true)">↻</button>
+          <button class="icon-btn" title="Configurar URL" onclick="abrirModalUrl()">⚙</button>
+          <button class="icon-btn" title="Cerrar sesión" onclick="cerrarSesion()">⎋</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <input id="searchInput" class="search-box" placeholder="Buscar por código, equipo, serial o ubicación..." oninput="renderEquipos()" />
+
+      <div class="chips-row" id="statusChips">
+        <button class="chip active" data-filter="TODOS" onclick="setFiltro('TODOS', this)">Todos (<span id="cntTodos">0</span>)</button>
+        <button class="chip" data-filter="OPERATIVO" onclick="setFiltro('OPERATIVO', this)">Operativos (<span id="cntOp">0</span>)</button>
+        <button class="chip" data-filter="PRESENTA_FALLA" onclick="setFiltro('PRESENTA_FALLA', this)">Con Falla (<span id="cntFalla">0</span>)</button>
+        <button class="chip" data-filter="DESINCORPORADO" onclick="setFiltro('DESINCORPORADO', this)">Desincorporados (<span id="cntDes">0</span>)</button>
+      </div>
+
+      <div id="equiposGrid" class="grid"></div>
+    </main>
+
+    <button class="fab" title="Registrar servicio o falla" onclick="abrirSelectorMotivo(null)">+</button>
+  </div>
+
+  <!-- MODAL SELECTOR DE MOTIVO -->
+  <div id="modalMotivo" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Selecciona actividad</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalMotivo')">✕</button>
+      </div>
+      <div id="motivoEquipoLabel" style="font-size:13px;color:var(--accent);margin-bottom:12px;font-weight:700;"></div>
+      <div style="display:grid;gap:10px;">
+        <button class="btn btn-danger btn-full" onclick="elegirMotivo('Reportar Falla')">⚠ Reportar Falla</button>
+        <button class="btn btn-secondary btn-full" onclick="elegirMotivo('Mantenimiento preventivo')">🛠 Mantenimiento preventivo</button>
+        <button class="btn btn-secondary btn-full" onclick="elegirMotivo('Mantenimiento correctivo')">🔧 Mantenimiento correctivo</button>
+        <button class="btn btn-secondary btn-full" onclick="elegirMotivo('Instalación')">📦 Instalación</button>
+        <button class="btn btn-secondary btn-full" onclick="elegirMotivo('Desincorporación')">🚫 Desincorporación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SERVICIO / REPORTE DE FALLA -->
+  <div id="modalServicio" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="srvModalTitulo" class="modal-title">Reportar Falla</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalServicio')">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Buscar equipo (Código, Nombre o Serial)</label>
+        <input id="srvBuscarEq" class="input" placeholder="Ej. EQ-002 o Aire acondicionado" oninput="filtrarSelectorEquipo()" />
+      </div>
+
+      <div id="srvListaCoincidencias" style="display:grid;gap:6px;margin-bottom:12px;"></div>
+
+      <div id="srvEquipoCard" class="preselected-box hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="srvEqResumen">EQ-002 • Equipo</strong>
+          <span style="color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;" onclick="limpiarSeleccionEquipo()">Cambiar</span>
+        </div>
+        <div id="srvEqDetalle" style="font-size:12px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+
+      <div id="srvCamposFormulario" class="hidden">
+        <div class="field">
+          <label id="srvFechaLabel">Fecha del reporte (dd-MM-yyyy)</label>
+          <input id="srvFecha" class="input" />
+        </div>
+
+        <div class="field">
+          <label>Ubicación</label>
+          <input id="srvUbicacion" class="input" />
+        </div>
+
+        <div id="bloqueFalla">
+          <div class="field">
+            <label>Prioridad</label>
+            <div class="priority-row">
+              <button type="button" class="prio-btn" data-prio="Alta" onclick="setPrioridad('Alta')">Alta</button>
+              <button type="button" class="prio-btn selected" data-prio="Media" onclick="setPrioridad('Media')">Media</button>
+              <button type="button" class="prio-btn" data-prio="Baja" onclick="setPrioridad('Baja')">Baja</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Descripción de la falla</label>
+            <textarea id="srvDescFalla" class="textarea" placeholder="Describe qué ocurre con el equipo..."></textarea>
+          </div>
+        </div>
+
+        <div id="bloqueMtto" class="hidden">
+          <div class="field">
+            <label>Descripción del trabajo</label>
+            <textarea id="srvTrabajo" class="textarea" placeholder="Detalle del mantenimiento realizado..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Repuestos utilizados</label>
+            <input id="srvRepuestos" class="input" placeholder="Ej. Sin repuestos / Filtro / Gas" />
+          </div>
+
+          <div id="bloqueFrecuencia">
+            <div class="field">
+              <label>Frecuencia próximo mtto (días)</label>
+              <input id="srvFrecuencia" class="input" type="number" value="90" oninput="actualizarTextoProxima()" />
+            </div>
+            <div id="srvProximaPreview" style="font-size:12px;color:var(--accent);margin-bottom:12px;font-weight:600;"></div>
+          </div>
+
+          <div class="field">
+            <label>Observaciones adicionales</label>
+            <input id="srvObs" class="input" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+          <button class="btn btn-secondary" onclick="cerrarModal('modalServicio')">Cancelar</button>
+          <button id="btnGuardarSrv" class="btn btn-primary" onclick="guardarServicio()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIAL DE EQUIPO -->
+  <div id="modalHistorial" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="histTitulo" class="modal-title">Historial • EQ-002</h2>
+          <div id="histSubtitulo" style="font-size:13px;color:var(--muted);">Aire acondicionado</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="histBtnAdd" class="icon-btn blue" title="Agregar servicio a este equipo">＋</button>
+          <button class="icon-btn" onclick="cerrarModal('modalHistorial')">✕</button>
+        </div>
+      </div>
+      <div id="histLista"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR EQUIPO (ADMIN) -->
+  <div id="modalEquipo" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="eqModalTitulo" class="modal-title">Nuevo Equipo</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalEquipo')">✕</button>
+      </div>
+      <div class="field">
+        <label>Código</label>
+        <input id="eqCodigo" class="input" placeholder="Ej. EQ-005" />
+      </div>
+      <div class="field">
+        <label>Serial / ID</label>
+        <input id="eqSerial" class="input" placeholder="Ej. S005" />
+      </div>
+      <div class="field">
+        <label>Nombre del Equipo</label>
+        <input id="eqNombre" class="input" placeholder="Ej. Aire acondicionado" />
+      </div>
+      <div class="field">
+        <label>Características / Modelo</label>
+        <input id="eqCarac" class="input" placeholder="Ej. Split 18.000 BTU" />
+      </div>
+      <div class="field">
+        <label>Ubicación</label>
+        <input id="eqUbicacion" class="input" placeholder="Ej. Oficina Principal" />
+      </div>
+      <div class="field">
+        <label>Fecha de Adquisición (dd-MM-yyyy)</label>
+        <input id="eqFechaAdq" class="input" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalEquipo')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarEquipo()">Guardar Equipo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GESTIÓN DE USUARIOS (ADMIN) -->
+  <div id="modalUsuarios" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Usuarios y Notificaciones</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalUsuarios')">✕</button>
+      </div>
+
+      <div style="background:var(--surface-2);padding:12px;border-radius:14px;margin-bottom:14px;">
+        <div class="field">
+          <label>Usuario (Login)</label>
+          <input id="usrLogin" class="input" placeholder="Ej. vanessa" />
+        </div>
+        <div class="field">
+          <label>Nombre para mostrar</label>
+          <input id="usrNombre" class="input" placeholder="Ej. Vanessa" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label>PIN</label>
+            <input id="usrPin" class="input" inputmode="numeric" placeholder="1234" />
+          </div>
+          <div class="field">
+            <label>Rol</label>
+            <select id="usrRol" class="select">
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Correo para notificaciones</label>
+          <input id="usrCorreo" class="input" type="email" placeholder="correo@ejemplo.com" />
+        </div>
+        <div class="field">
+          <label>Activo</label>
+          <select id="usrActivo" class="select">
+            <option value="SI">SI</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="guardarUsuario()">Guardar Usuario</button>
+      </div>
+
+      <div id="listaUsuarios"></div>
+    </div>
+  </div>
+
+  <!-- MODAL URL DE APPS SCRIPT -->
+  <div id="modalUrl" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Conexión Google Apps Script</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalUrl')">✕</button>
+      </div>
+      <div class="field">
+        <label>URL de implementación Web App (/exec)</label>
+        <input id="inputScriptUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <button class="btn btn-primary btn-full" onclick="guardarUrlScript()">Guardar y Sincronizar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // PEGA AQUÍ TU URL DE APPS SCRIPT POR DEFECTO PARA QUE NO TENGAS QUE ESCRIBIRLA EN CADA DISPOSITIVO:
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz94lc8KxvJ_eqEFwcvZg2zbkimJ3wJVnQWYIrc3VE92GfSclvdd01x567ursCtDbltPw/exec";
+
+    let state = {
+      scriptUrl: localStorage.getItem("servmtto_url") || DEFAULT_SCRIPT_URL,
+      equipos: [],
+      servicios: [],
+      usuarios: [],
+      usuarioActual: null,
+      filtroStatus: "TODOS",
+      motivoActual: "Reportar Falla",
+      equipoPreseleccionadoMotivo: null,
+      equipoSeleccionadoSrv: null,
+      prioridadActual: "Media",
+      editandoEquipo: false
+    };
+
+    function hoyFormateado() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function sumarDias(fechaStr, dias) {
+      const partes = String(fechaStr || "").split("-");
+      let base = new Date();
+      if (partes.length === 3) {
+        base = new Date(Number(partes[2]), Number(partes[1]) - 1, Number(partes[0]));
+      }
+      if (isNaN(base.getTime())) base = new Date();
+      base.setDate(base.getDate() + Number(dias || 90));
+      const dd = String(base.getDate()).padStart(2, "0");
+      const mm = String(base.getMonth() + 1).padStart(2, "0");
+      const yyyy = base.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function abrirModal(id) { document.getElementById(id).classList.add("open"); }
+    function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function abrirModalUrl() {
+      document.getElementById("inputScriptUrl").value = state.scriptUrl;
+      abrirModal("modalUrl");
+    }
+
+    function guardarUrlScript() {
+      const val = document.getElementById("inputScriptUrl").value.trim();
+      if (!val) return toast("Ingresa una URL válida");
+      state.scriptUrl = val;
+      localStorage.setItem("servmtto_url", val);
+      cerrarModal("modalUrl");
+      cargarDatos(true);
+    }
+
+    async function apiGet() {
+      if (window.google && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res))
+            .withFailureHandler(reject)
+            .doGet({ parameter: {} });
+        });
+      }
+      const res = await fetch(state.scriptUrl, { method: "GET" });
+      return await res.json();
+    }
+
+    async function apiWrite(payloadObj) {
+      if (window.google && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res))
+            .withFailureHandler(reject)
+            .procesarAccionPost(payloadObj);
+        });
+      }
+      const url = `${state.scriptUrl}?payload=${encodeURIComponent(JSON.stringify(payloadObj))}`;
+      const res = await fetch(url, { method: "GET" });
+      return await res.json();
+    }
+
+    async function cargarDatos(notificar = false) {
+      const statusEl = document.getElementById("syncLoginStatus");
+      if (statusEl) statusEl.textContent = "Sincronizando...";
+
+      if (!state.scriptUrl || state.scriptUrl.includes("TU_ID_DE_DESPLIEGUE")) {
+        if (statusEl) statusEl.textContent = "Configura la URL del Script ⚙";
+        return;
+      }
+
+      try {
+        const data = await apiGet();
+        if (!data || !data.ok) throw new Error((data && data.error) || "Error de respuesta");
+
+        state.equipos = data.equipos || [];
+        state.servicios = data.servicios || [];
+        state.usuarios = data.usuarios || [];
+
+        if (statusEl) statusEl.textContent = `Sincronizado (${state.equipos.length} equipos)`;
+        actualizarContadores();
+        renderEquipos();
+        if (notificar) toast("Datos sincronizados con Google Sheets");
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Sin conexión con el script";
+        if (notificar) toast("Error al sincronizar: " + e.message);
+      }
+    }
+
+    function iniciarSesion() {
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPin").value.trim();
+
+      if (!u || !p) return toast("Ingresa usuario y PIN");
+
+      const encontrado = state.usuarios.find(usr =>
+        String(usr.usuario || "").trim().toLowerCase() === u &&
+        String(usr.pin || "").trim() === p &&
+        String(usr.activo || "SI").trim().toUpperCase() !== "NO"
+      );
+
+      if (!encontrado) {
+        return toast("Usuario o PIN incorrecto / inactivo");
+      }
+
+      state.usuarioActual = encontrado;
+      localStorage.setItem("servmtto_last_user", encontrado.usuario);
+      localStorage.setItem("servmtto_session", JSON.stringify(encontrado));
+      mostrarApp();
+    }
+
+    function cerrarSesion() {
+      state.usuarioActual = null;
+      localStorage.removeItem("servmtto_session");
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("loginPin").value = "";
+    }
+
+    function mostrarApp() {
+      const usr = state.usuarioActual;
+      const esAdmin = String(usr.rol || "").trim().toUpperCase() === "ADMIN";
+      const nombre = usr.nombre || usr.usuario;
+
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("userSubtitle").textContent = `${nombre} (${esAdmin ? "Administrador" : "Técnico"}) • Sincronizado`;
+
+      document.getElementById("btnNuevoEquipoTop").classList.toggle("hidden", !esAdmin);
+      document.getElementById("btnUsuariosTop").classList.toggle("hidden", !esAdmin);
+
+      actualizarContadores();
+      renderEquipos();
+    }
+
+    function setFiltro(filtro, btn) {
+      state.filtroStatus = filtro;
+      document.querySelectorAll("#statusChips .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderEquipos();
+    }
+
+    function actualizarContadores() {
+      document.getElementById("cntTodos").textContent = state.equipos.length;
+      document.getElementById("cntOp").textContent = state.equipos.filter(e => (e.status || "OPERATIVO") === "OPERATIVO").length;
+      document.getElementById("cntFalla").textContent = state.equipos.filter(e => e.status === "PRESENTA_FALLA").length;
+      document.getElementById("cntDes").textContent = state.equipos.filter(e => e.status === "DESINCORPORADO").length;
+    }
+
+    function renderEquipos() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const esAdmin = state.usuarioActual && String(state.usuarioActual.rol || "").toUpperCase() === "ADMIN";
+
+      const filtrados = state.equipos.filter(eq => {
+        const st = eq.status || "OPERATIVO";
+        const pasaFiltro = state.filtroStatus === "TODOS" || st === state.filtroStatus;
+        if (!pasaFiltro) return false;
+        if (!q) return true;
+        return [eq.codigo, eq.equipo, eq.id, eq.ubicacion, eq.caracteristicas]
+          .some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      const grid = document.getElementById("equiposGrid");
+      if (filtrados.length === 0) {
+        grid.innerHTML = `<div style="color:var(--muted);padding:24px;text-align:center;grid-column:1/-1;">No hay equipos que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtrados.map(eq => {
+        const st = eq.status || "OPERATIVO";
+        const badgeClass = st === "PRESENTA_FALLA" ? "badge-fail" : (st === "DESINCORPORADO" ? "badge-out" : "badge-ok");
+        const badgeText = st === "PRESENTA_FALLA" ? "Presenta Falla" : (st === "DESINCORPORADO" ? "Desincorporado" : "Operativo");
+        const codeEsc = encodeURIComponent(eq.codigo);
+
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eq-code">${eq.codigo} • Serial: ${eq.id || "S/N"}</div>
+                <div class="eq-name">${eq.equipo}</div>
+                <div class="eq-meta">${eq.ubicacion || "Sin ubicación"} ${eq.caracteristicas ? "• " + eq.caracteristicas : ""}</div>
+              </div>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </div>
+
+            <div class="card-info">
+              <div><strong>Último mtto:</strong> ${eq.fechaUltimoMtto || "Sin registro"} ${eq.motivoUltimoServicio ? `(${eq.motivoUltimoServicio})` : ""}</div>
+              ${eq.fechaProximaActividad ? `<div><strong>Próximo:</strong> ${eq.proximaActividad || "Preventivo"} • ${eq.fechaProximaActividad}</div>` : ""}
+              ${eq.observaciones ? `<div><strong>Nota:</strong> ${eq.observaciones}</div>` : ""}
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-secondary" onclick="verHistorial('${codeEsc}')">📋 Historial</button>
+              <button class="btn btn-primary" onclick="abrirSelectorMotivo('${codeEsc}')">＋ Servicio / Falla</button>
+              ${esAdmin ? `<button class="btn btn-secondary" onclick="editarEquipoModal('${codeEsc}')">✎</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function buscarEquipoExacto(codigoEnc) {
+      if (!codigoEnc) return null;
+      const codigo = decodeURIComponent(codigoEnc).trim().toLowerCase();
+      return state.equipos.find(e => String(e.codigo || "").trim().toLowerCase() === codigo) || null;
+    }
+
+    function verHistorial(codigoEnc) {
+      const eq = buscarEquipoExacto(codigoEnc);
+      if (!eq) return;
+
+      document.getElementById("histTitulo").textContent = `Historial • ${eq.codigo}`;
+      document.getElementById("histSubtitulo").textContent = `${eq.equipo} (${eq.ubicacion || "Sin ubicación"})`;
+
+      const btnAdd = document.getElementById("histBtnAdd");
+      btnAdd.onclick = () => {
+        cerrarModal("modalHistorial");
+        abrirSelectorMotivo(encodeURIComponent(eq.codigo));
+      };
+
+      const registros = state.servicios
+        .filter(s => String(s.codigo || "").trim().toLowerCase() === String(eq.codigo || "").trim().toLowerCase())
+        .reverse();
+
+      const lista = document.getElementById("histLista");
+      if (registros.length === 0) {
+        lista.innerHTML = `<div style="color:var(--muted);padding:16px;text-align:center;">Este equipo aún no tiene servicios registrados.</div>`;
+      } else {
+        lista.innerHTML = registros.map(r => `
+          <div class="history-item">
+            <div class="history-top">
+              <strong>${r.motivoOSrvicio || "Servicio"}</strong>
+              <span style="color:var(--accent);font-size:12px;font-weight:700;">${r.fechaServicio || ""}</span>
+            </div>
+            ${r.descripcion ? `<div style="font-size:13px;margin-bottom:4px;">Descripción: ${r.descripcion}</div>` : ""}
+            ${r.observaciones ? `<div style="font-size:13px;margin-bottom:4px;">${r.observaciones}</div>` : ""}
+            ${r.prioridad ? `<div style="font-size:12px;color:#fb923c;font-weight:700;">Prioridad: ${r.prioridad}</div>` : ""}
+            ${r.fechaProximaActividad ? `<div style="font-size:12px;color:#94a3b8;">Próximo: ${r.proximaActividad || "Preventivo"} (${r.fechaProximaActividad})</div>` : ""}
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Registrado por: ${r.usuario || "No especificado"}</div>
+          </div>
+        `).join("");
+      }
+
+      abrirModal("modalHistorial");
+    }
+
+    function abrirSelectorMotivo(codigoEnc) {
+      state.equipoPreseleccionadoMotivo = buscarEquipoExacto(codigoEnc);
+      const lbl = document.getElementById("motivoEquipoLabel");
+      lbl.textContent = state.equipoPreseleccionadoMotivo
+        ? `Equipo seleccionado: ${state.equipoPreseleccionadoMotivo.codigo} • ${state.equipoPreseleccionadoMotivo.equipo}`
+        : "Selecciona el tipo de registro a realizar";
+      abrirModal("modalMotivo");
+    }
+
+    function elegirMotivo(motivo) {
+      state.motivoActual = motivo;
+      cerrarModal("modalMotivo");
+      abrirFormularioServicio(motivo, state.equipoPreseleccionadoMotivo);
+    }
+
+    function abrirFormularioServicio(motivo, equipoPre) {
+      const esFalla = motivo.toLowerCase().includes("falla");
+      document.getElementById("srvModalTitulo").textContent = motivo;
+      document.getElementById("srvFechaLabel").textContent = esFalla ? "Fecha del reporte (dd-MM-yyyy)" : "Fecha del servicio (dd-MM-yyyy)";
+      document.getElementById("srvFecha").value = hoyFormateado();
+      document.getElementById("srvDescFalla").value = "";
+      document.getElementById("srvTrabajo").value = "";
+      document.getElementById("srvRepuestos").value = "";
+      document.getElementById("srvObs").value = "";
+      document.getElementById("srvFrecuencia").value = "90";
+      setPrioridad("Media");
+
+      document.getElementById("bloqueFalla").classList.toggle("hidden", !esFalla);
+      document.getElementById("bloqueMtto").classList.toggle("hidden", esFalla);
+      document.getElementById("bloqueFrecuencia").classList.toggle("hidden", motivo === "Desincorporación");
+
+      if (equipoPre) {
+        seleccionarEquipoEnFormulario(equipoPre);
+      } else {
+        limpiarSeleccionEquipo();
+      }
+
+      abrirModal("modalServicio");
+    }
+
+    function seleccionarEquipoEnFormulario(eq) {
+      state.equipoSeleccionadoSrv = eq;
+      const esFalla = state.motivoActual.toLowerCase().includes("falla");
+      const nuevoStatus = esFalla
+        ? "Presenta Falla"
+        : (state.motivoActual === "Desincorporación" ? "Desincorporado" : "Operativo");
+
+      document.getElementById("srvBuscarEq").value = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("srvListaCoincidencias").innerHTML = "";
+      document.getElementById("srvEquipoCard").classList.remove("hidden");
+      document.getElementById("srvCamposFormulario").classList.remove("hidden");
+
+      document.getElementById("srvEqResumen").textContent = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("srvEqDetalle").textContent = `Serial: ${eq.id || "S/N"} • Nuevo status: ${nuevoStatus}`;
+      document.getElementById("srvUbicacion").value = eq.ubicacion || "";
+      actualizarTextoProxima();
+    }
+
+    function limpiarSeleccionEquipo() {
+      state.equipoSeleccionadoSrv = null;
+      document.getElementById("srvBuscarEq").value = "";
+      document.getElementById("srvEquipoCard").classList.add("hidden");
+      document.getElementById("srvCamposFormulario").classList.add("hidden");
+      document.getElementById("srvListaCoincidencias").innerHTML = "";
+    }
+
+    function filtrarSelectorEquipo() {
+      const q = document.getElementById("srvBuscarEq").value.trim().toLowerCase();
+      const cont = document.getElementById("srvListaCoincidencias");
+      if (!q) {
+        cont.innerHTML = "";
+        return;
+      }
+
+      const matches = state.equipos.filter(eq =>
+        [eq.codigo, eq.equipo, eq.id, `${eq.codigo} • ${eq.equipo}`]
+          .some(v => String(v || "").toLowerCase().includes(q))
+      ).slice(0, 6);
+
+      cont.innerHTML = matches.map(eq => `
+        <button type="button" class="btn btn-secondary" style="justify-content:space-between;text-align:left;"
+          onclick="seleccionarEquipoEnFormulario(buscarEquipoExacto('${encodeURIComponent(eq.codigo)}'))">
+          <span><strong>${eq.codigo} • ${eq.equipo}</strong><br><small style="color:var(--muted);">Serial: ${eq.id || "S/N"} • ${eq.ubicacion || ""}</small></span>
+          <span>Elegir</span>
+        </button>
+      `).join("");
+    }
+
+    function setPrioridad(prio) {
+      state.prioridadActual = prio;
+      document.querySelectorAll(".prio-btn").forEach(b => {
+        b.classList.toggle("selected", b.dataset.prio === prio);
+      });
+    }
+
+    function actualizarTextoProxima() {
+      const fecha = document.getElementById("srvFecha").value || hoyFormateado();
+      const dias = document.getElementById("srvFrecuencia").value || 90;
+      const prox = sumarDias(fecha, dias);
+      document.getElementById("srvProximaPreview").textContent = `Próxima actividad (Mantenimiento preventivo): ${prox}`;
+    }
+
+    async function guardarServicio() {
+      const eq = state.equipoSeleccionadoSrv;
+      if (!eq) return toast("Selecciona un equipo primero");
+
+      const btn = document.getElementById("btnGuardarSrv");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      const esFalla = state.motivoActual.toLowerCase().includes("falla");
+      const fecha = document.getElementById("srvFecha").value.trim() || hoyFormateado();
+      const ubicacion = document.getElementById("srvUbicacion").value.trim() || eq.ubicacion;
+      const usuarioNombre = (state.usuarioActual && (state.usuarioActual.nombre || state.usuarioActual.usuario)) || "Web";
+
+      let equipoActualizado, servicio;
+
+      if (esFalla) {
+        const desc = document.getElementById("srvDescFalla").value.trim();
+        equipoActualizado = {
+          ...eq,
+          status: "PRESENTA_FALLA",
+          ubicacion,
+          fechaUltimoMtto: fecha,
+          motivoUltimoServicio: state.motivoActual,
+          proximaActividad: "",
+          fechaProximaActividad: "",
+          observaciones: desc || eq.observaciones || "",
+          prioridad: state.prioridadActual,
+          reportadoPor: usuarioNombre
+        };
+
+        servicio = {
+          idServicio: "SRV-" + Date.now(),
+          codigo: eq.codigo,
+          equipo: eq.equipo,
+          motivoOSrvicio: state.motivoActual,
+          fechaServicio: fecha,
+          proximaActividad: "",
+          fechaProximaActividad: "",
+          observaciones: "",
+          usuario: usuarioNombre,
+          prioridad: state.prioridadActual,
+          descripcion: desc
+        };
+      } else {
+        const trabajo = document.getElementById("srvTrabajo").value.trim();
+        const repuestos = document.getElementById("srvRepuestos").value.trim();
+        const obsExtra = document.getElementById("srvObs").value.trim();
+        const esDesinc = state.motivoActual === "Desincorporación";
+        const dias = document.getElementById("srvFrecuencia").value || 90;
+        const fechaProx = esDesinc ? "" : sumarDias(fecha, dias);
+        const proxAct = esDesinc ? "" : "Mantenimiento preventivo";
+
+        const obsConsolidadas = [
+          trabajo ? `Trabajo: ${trabajo}` : "",
+          repuestos ? `Repuestos: ${repuestos}` : "",
+          obsExtra
+        ].filter(Boolean).join(" | ");
+
+        equipoActualizado = {
+          ...eq,
+          status: esDesinc ? "DESINCORPORADO" : "OPERATIVO",
+          ubicacion,
+          fechaUltimoMtto: fecha,
+          motivoUltimoServicio: state.motivoActual,
+          proximaActividad: proxAct,
+          fechaProximaActividad: fechaProx,
+          observaciones: obsConsolidadas || eq.observaciones || "",
+          prioridad: "",
+          reportadoPor: ""
+        };
+
+        servicio = {
+          idServicio: "SRV-" + Date.now(),
+          codigo: eq.codigo,
+          equipo: eq.equipo,
+          motivoOSrvicio: state.motivoActual,
+          fechaServicio: fecha,
+          proximaActividad: proxAct,
+          fechaProximaActividad: fechaProx,
+          observaciones: obsConsolidadas,
+          usuario: usuarioNombre,
+          prioridad: "",
+          descripcion: trabajo
+        };
+      }
+
+      try {
+        const res = await apiWrite({
+          action: "guardarServicio",
+          equipo: equipoActualizado,
+          servicio
+        });
+
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo guardar");
+        cerrarModal("modalServicio");
+        toast(res.message || "Registro guardado correctamente");
+        await cargarDatos(false);
+      } catch (e) {
+        toast("Error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar";
+      }
+    }
+
+    function abrirModalEquipo() {
+      state.editandoEquipo = false;
+      document.getElementById("eqModalTitulo").textContent = "Nuevo Equipo";
+      document.getElementById("eqCodigo").disabled = false;
+      document.getElementById("eqCodigo").value = "";
+      document.getElementById("eqSerial").value = "";
+      document.getElementById("eqNombre").value = "";
+      document.getElementById("eqCarac").value = "";
+      document.getElementById("eqUbicacion").value = "";
+      document.getElementById("eqFechaAdq").value = hoyFormateado();
+      abrirModal("modalEquipo");
+    }
+
+    function editarEquipoModal(codigoEnc) {
+      const eq = buscarEquipoExacto(codigoEnc);
+      if (!eq) return;
+      state.editandoEquipo = true;
+      document.getElementById("eqModalTitulo").textContent = `Editar ${eq.codigo}`;
+      document.getElementById("eqCodigo").value = eq.codigo;
+      document.getElementById("eqCodigo").disabled = true;
+      document.getElementById("eqSerial").value = eq.id || "";
+      document.getElementById("eqNombre").value = eq.equipo || "";
+      document.getElementById("eqCarac").value = eq.caracteristicas || "";
+      document.getElementById("eqUbicacion").value = eq.ubicacion || "";
+      document.getElementById("eqFechaAdq").value = eq.fechaAdquisicion || "";
+      abrirModal("modalEquipo");
+    }
+
+    async function guardarEquipo() {
+      const codigo = document.getElementById("eqCodigo").value.trim();
+      const equipo = document.getElementById("eqNombre").value.trim();
+      if (!codigo || !equipo) return toast("Código y nombre son obligatorios");
+
+      const payloadEquipo = {
+        codigo,
+        id: document.getElementById("eqSerial").value.trim(),
+        equipo,
+        caracteristicas: document.getElementById("eqCarac").value.trim(),
+        ubicacion: document.getElementById("eqUbicacion").value.trim(),
+        fechaAdquisicion: document.getElementById("eqFechaAdq").value.trim(),
+        status: "OPERATIVO"
+      };
+
+      try {
+        const res = await apiWrite({
+          action: state.editandoEquipo ? "editarEquipo" : "guardarEquipo",
+          equipo: payloadEquipo
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || "Error al guardar equipo");
+        cerrarModal("modalEquipo");
+        toast(res.message || "Equipo guardado");
+        await cargarDatos(false);
+      } catch (e) {
+        toast("Error: " + e.message);
+      }
+    }
+
+    function abrirModalUsuarios() {
+      const lista = document.getElementById("listaUsuarios");
+      lista.innerHTML = state.usuarios.map(u => `
+        <div class="history-item" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>${u.nombre || u.usuario}</strong> <small style="color:var(--accent);">(${u.rol || "USER"})</small>
+            <div style="font-size:12px;color:var(--muted);">${u.correo || "Sin correo"} • Activo: ${u.activo || "SI"}</div>
+          </div>
+          <button class="btn btn-secondary" style="padding:6px 10px;" onclick="cargarUsuarioForm('${encodeURIComponent(u.usuario)}')">Editar</button>
+        </div>
+      `).join("");
+      abrirModal("modalUsuarios");
+    }
+
+    function cargarUsuarioForm(usrEnc) {
+      const login = decodeURIComponent(usrEnc).toLowerCase();
+      const u = state.usuarios.find(x => String(x.usuario || "").toLowerCase() === login);
+      if (!u) return;
+      document.getElementById("usrLogin").value = u.usuario || "";
+      document.getElementById("usrNombre").value = u.nombre || "";
+      document.getElementById("usrPin").value = u.pin || "";
+      document.getElementById("usrRol").value = (u.rol || "USER").toUpperCase();
+      document.getElementById("usrCorreo").value = u.correo || "";
+      document.getElementById("usrActivo").value = (u.activo || "SI").toUpperCase();
+    }
+
+    async function guardarUsuario() {
+      const usuario = document.getElementById("usrLogin").value.trim();
+      const pin = document.getElementById("usrPin").value.trim();
+      if (!usuario || !pin) return toast("Usuario y PIN son obligatorios");
+
+      try {
+        const res = await apiWrite({
+          action: "guardarUsuario",
+          usuarioObj: {
+            usuario,
+            nombre: document.getElementById("usrNombre").value.trim() || usuario,
+            pin,
+            rol: document.getElementById("usrRol").value,
+            correo: document.getElementById("usrCorreo").value.trim(),
+            activo: document.getElementById("usrActivo").value
+          }
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || "Error al guardar usuario");
+        toast(res.message || "Usuario guardado");
+        await cargarDatos(false);
+        abrirModalUsuarios();
+      } catch (e) {
+        toast("Error: " + e.message);
+      }
+    }
+
+    // Inicialización al cargar
+    window.addEventListener("DOMContentLoaded", async () => {
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      const lastUser = localStorage.getItem("servmtto_last_user");
+      if (lastUser) document.getElementById("loginUser").value = lastUser;
+
+      await cargarDatos(false);
+
+      const savedSession = localStorage.getItem("servmtto_session");
+      if (savedSession) {
+        try {
+          state.usuarioActual = JSON.parse(savedSession);
+          mostrarApp();
+        } catch (_) {}
+      }
+    });
+  </script>
+</body>
+</html>
