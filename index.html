@@ -759,7 +759,79 @@
       const dd = String(base.getDate()).padStart(2, "0");
       const mm = String(base.getMonth() + 1).padStart(2, "0");
       const yyyy = base.getFullYear();
-      return `${dd}-${mm}-${yyyy}`; }  function toast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.style.display = "block"; clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400); }  function abrirModal(id) { document.getElementById(id).classList.add("open"); } function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }  function abrirModalUrl() { document.getElementById("inputScriptUrl").value = state.scriptUrl; abrirModal("modalUrl"); }  function guardarUrlScript() { const val = document.getElementById("inputScriptUrl").value.trim(); if (!val) return toast("Ingresa una URL válida"); state.scriptUrl = val; localStorage.setItem("servmtto_url", val); cerrarModal("modalUrl"); cargarDatos(true); }  async function apiGet() { if (window.google && google.script && google.script.run) { return new Promise((resolve, reject) => { google.script.run .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res)) .withFailureHandler(reject) .doGet({ parameter: {} }); }); } const res = await fetch(state.scriptUrl, { method: "GET" }); return await res.json(); }  async function apiWrite(payloadObj) { if (window.google && google.script && google.script.run) { return new Promise((resolve, reject) => { google.script.run .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res)) .withFailureHandler(reject) .procesarAccionPost(payloadObj); }); } const url = `${state.scriptUrl}?payload=${encodeURIComponent(JSON.stringify(payloadObj))}`; const res = await fetch(url, { method: "GET" }); return await res.json(); }  async function cargarDatos(notificar = false) { const statusEl = document.getElementById("syncLoginStatus"); if (statusEl) statusEl.textContent = "Sincronizando...";  if (!state.scriptUrl \vert{}\vert{} state.scriptUrl.includes("TU_ID_DE_DESPLIEGUE")) { if (statusEl) statusEl.textContent = "Configura la URL del Script ⚙"; return; }  try { const data = await apiGet(); if (!data \vert{}\vert{} !data.ok) throw new Error((data && data.error) \vert{}\vert{} "Error de respuesta");  state.equipos = data.equipos \vert{}\vert{} []; state.servicios = data.servicios \vert{}\vert{} []; state.usuarios = data.usuarios \vert{}\vert{} [];  if (statusEl) statusEl.textContent = `Sincronizado (${state.equipos.length} equipos)`;
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function abrirModal(id) { document.getElementById(id).classList.add("open"); }
+    function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function abrirModalUrl() {
+      document.getElementById("inputScriptUrl").value = state.scriptUrl;
+      abrirModal("modalUrl");
+    }
+
+    function guardarUrlScript() {
+      const val = document.getElementById("inputScriptUrl").value.trim();
+      if (!val) return toast("Ingresa una URL válida");
+      state.scriptUrl = val;
+      localStorage.setItem("servmtto_url", val);
+      cerrarModal("modalUrl");
+      cargarDatos(true);
+    }
+
+    async function apiGet() {
+      if (window.google && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res))
+            .withFailureHandler(reject)
+            .doGet({ parameter: {} });
+        });
+      }
+      const res = await fetch(state.scriptUrl, { method: "GET" });
+      return await res.json();
+    }
+
+    async function apiWrite(payloadObj) {
+      if (window.google && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => resolve(typeof res === "string" ? JSON.parse(res) : res))
+            .withFailureHandler(reject)
+            .procesarAccionPost(payloadObj);
+        });
+      }
+      const url = `${state.scriptUrl}?payload=${encodeURIComponent(JSON.stringify(payloadObj))}`;
+      const res = await fetch(url, { method: "GET" });
+      return await res.json();
+    }
+
+    async function cargarDatos(notificar = false) {
+      const statusEl = document.getElementById("syncLoginStatus");
+      if (statusEl) statusEl.textContent = "Sincronizando...";
+
+      if (!state.scriptUrl || state.scriptUrl.includes("TU_ID_DE_DESPLIEGUE")) {
+        if (statusEl) statusEl.textContent = "Configura la URL del Script ⚙";
+        return;
+      }
+
+      try {
+        const data = await apiGet();
+        if (!data || !data.ok) throw new Error((data && data.error) || "Error de respuesta");
+
+        state.equipos = data.equipos || [];
+        state.servicios = data.servicios || [];
+        state.usuarios = data.usuarios || [];
+
+        if (statusEl) statusEl.textContent = `Sincronizado (${state.equipos.length} equipos)`;
         actualizarContadores();
         renderEquipos();
         if (notificar) toast("Datos sincronizados con Google Sheets");
@@ -858,7 +930,7 @@
         return `
           <div class="card">
             <div class="card-head">
-              <div class="eq-title-line">${eq.codigo} •${eq.equipo}</div>
+              <div class="eq-title-line">${eq.codigo} • ${eq.equipo}</div>
               <span class="badge ${badgeClass}">${badgeText}</span>
             </div>
 
@@ -870,7 +942,7 @@
             </div>
 
             <div class="eq-last-mtto">
-              <strong style="color:var(--text);">Último mtto:</strong> ${eq.fechaUltimoMtto \vert{}\vert{} "Sin registro"}${eq.motivoUltimoServicio ? ` (${eq.motivoUltimoServicio})` : ""}
+              <strong style="color:var(--text);">Último mtto:</strong> ${eq.fechaUltimoMtto || "Sin registro"}${eq.motivoUltimoServicio ? ` (${eq.motivoUltimoServicio})` : ""}
             </div>
 
             <div class="card-actions">
@@ -932,7 +1004,56 @@
       state.equipoPreseleccionadoMotivo = buscarEquipoExacto(codigoEnc);
       const lbl = document.getElementById("motivoEquipoLabel");
       lbl.textContent = state.equipoPreseleccionadoMotivo
-        ? `Equipo seleccionado: ${state.equipoPreseleccionadoMotivo.codigo} • ${state.equipoPreseleccionadoMotivo.equipo}` : "Selecciona el tipo de registro a realizar"; abrirModal("modalMotivo"); }  function elegirMotivo(motivo) { state.motivoActual = motivo; cerrarModal("modalMotivo"); abrirFormularioServicio(motivo, state.equipoPreseleccionadoMotivo); }  function abrirFormularioServicio(motivo, equipoPre) { const esFalla = motivo.toLowerCase().includes("falla"); document.getElementById("srvModalTitulo").textContent = motivo; document.getElementById("srvFechaLabel").textContent = esFalla ? "Fecha del reporte (dd-MM-yyyy)" : "Fecha del servicio (dd-MM-yyyy)"; document.getElementById("srvFecha").value = hoyFormateado(); document.getElementById("srvDescFalla").value = ""; document.getElementById("srvTrabajo").value = ""; document.getElementById("srvRepuestos").value = ""; document.getElementById("srvObs").value = ""; document.getElementById("srvFrecuencia").value = "90"; setPrioridad("Media");  document.getElementById("bloqueFalla").classList.toggle("hidden", !esFalla); document.getElementById("bloqueMtto").classList.toggle("hidden", esFalla); document.getElementById("bloqueFrecuencia").classList.toggle("hidden", motivo === "Desincorporación");  if (equipoPre) { seleccionarEquipoEnFormulario(equipoPre); } else { limpiarSeleccionEquipo(); }  abrirModal("modalServicio"); }  function seleccionarEquipoEnFormulario(eq) { state.equipoSeleccionadoSrv = eq; const esFalla = state.motivoActual.toLowerCase().includes("falla"); const nuevoStatus = esFalla ? "Presenta Falla" : (state.motivoActual === "Desincorporación" ? "Desincorporado" : "Operativo");  document.getElementById("srvBuscarEq").value = `${eq.codigo} • ${eq.equipo}`; document.getElementById("srvListaCoincidencias").innerHTML = ""; document.getElementById("srvEquipoCard").classList.remove("hidden"); document.getElementById("srvCamposFormulario").classList.remove("hidden");  document.getElementById("srvEqResumen").textContent = `${eq.codigo} • ${eq.equipo}`; document.getElementById("srvEqDetalle").textContent = `Serial: ${eq.id || "S/N"} • Nuevo status: ${nuevoStatus}`;
+        ? `Equipo seleccionado: ${state.equipoPreseleccionadoMotivo.codigo} • ${state.equipoPreseleccionadoMotivo.equipo}`
+        : "Selecciona el tipo de registro a realizar";
+      abrirModal("modalMotivo");
+    }
+
+    function elegirMotivo(motivo) {
+      state.motivoActual = motivo;
+      cerrarModal("modalMotivo");
+      abrirFormularioServicio(motivo, state.equipoPreseleccionadoMotivo);
+    }
+
+    function abrirFormularioServicio(motivo, equipoPre) {
+      const esFalla = motivo.toLowerCase().includes("falla");
+      document.getElementById("srvModalTitulo").textContent = motivo;
+      document.getElementById("srvFechaLabel").textContent = esFalla ? "Fecha del reporte (dd-MM-yyyy)" : "Fecha del servicio (dd-MM-yyyy)";
+      document.getElementById("srvFecha").value = hoyFormateado();
+      document.getElementById("srvDescFalla").value = "";
+      document.getElementById("srvTrabajo").value = "";
+      document.getElementById("srvRepuestos").value = "";
+      document.getElementById("srvObs").value = "";
+      document.getElementById("srvFrecuencia").value = "90";
+      setPrioridad("Media");
+
+      document.getElementById("bloqueFalla").classList.toggle("hidden", !esFalla);
+      document.getElementById("bloqueMtto").classList.toggle("hidden", esFalla);
+      document.getElementById("bloqueFrecuencia").classList.toggle("hidden", motivo === "Desincorporación");
+
+      if (equipoPre) {
+        seleccionarEquipoEnFormulario(equipoPre);
+      } else {
+        limpiarSeleccionEquipo();
+      }
+
+      abrirModal("modalServicio");
+    }
+
+    function seleccionarEquipoEnFormulario(eq) {
+      state.equipoSeleccionadoSrv = eq;
+      const esFalla = state.motivoActual.toLowerCase().includes("falla");
+      const nuevoStatus = esFalla
+        ? "Presenta Falla"
+        : (state.motivoActual === "Desincorporación" ? "Desincorporado" : "Operativo");
+
+      document.getElementById("srvBuscarEq").value = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("srvListaCoincidencias").innerHTML = "";
+      document.getElementById("srvEquipoCard").classList.remove("hidden");
+      document.getElementById("srvCamposFormulario").classList.remove("hidden");
+
+      document.getElementById("srvEqResumen").textContent = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("srvEqDetalle").textContent = `Serial: ${eq.id || "S/N"} • Nuevo status: ${nuevoStatus}`;
       document.getElementById("srvUbicacion").value = eq.ubicacion || "";
       actualizarTextoProxima();
     }
@@ -954,14 +1075,14 @@
       }
 
       const matches = state.equipos.filter(eq =>
-        [eq.codigo, eq.equipo, eq.id, `${eq.codigo} •${eq.equipo}`]
+        [eq.codigo, eq.equipo, eq.id, `${eq.codigo} • ${eq.equipo}`]
           .some(v => String(v || "").toLowerCase().includes(q))
       ).slice(0, 6);
 
       cont.innerHTML = matches.map(eq => `
         <button type="button" class="btn btn-secondary" style="justify-content:space-between;text-align:left;"
           onclick="seleccionarEquipoEnFormulario(buscarEquipoExacto('${encodeURIComponent(eq.codigo)}'))">
-          <span><strong>${eq.codigo} •${eq.equipo}</strong><br><small style="color:var(--muted);">Serial: ${eq.id \vert{}\vert{} "S/N"} • ${eq.ubicacion || ""}</small></span>
+          <span><strong>${eq.codigo} • ${eq.equipo}</strong><br><small style="color:var(--muted);">Serial: ${eq.id || "S/N"} • ${eq.ubicacion || ""}</small></span>
           <span>Elegir</span>
         </button>
       `).join("");
@@ -978,8 +1099,132 @@
       const fecha = document.getElementById("srvFecha").value || hoyFormateado();
       const dias = document.getElementById("srvFrecuencia").value || 90;
       const prox = sumarDias(fecha, dias);
-      document.getElementById("srvProximaPreview").textContent = `Próxima actividad (Mantenimiento preventivo): ${prox}`; }  async function guardarServicio() { const eq = state.equipoSeleccionadoSrv; if (!eq) return toast("Selecciona un equipo primero");  const btn = document.getElementById("btnGuardarSrv"); btn.disabled = true; btn.textContent = "Guardando...";  const esFalla = state.motivoActual.toLowerCase().includes("falla"); const fecha = document.getElementById("srvFecha").value.trim() \vert{}\vert{} hoyFormateado(); const ubicacion = document.getElementById("srvUbicacion").value.trim() \vert{}\vert{} eq.ubicacion; const usuarioNombre = (state.usuarioActual && (state.usuarioActual.nombre \vert{}\vert{} state.usuarioActual.usuario)) \vert{}\vert{} "Web";  let equipoActualizado, servicio;  if (esFalla) { const desc = document.getElementById("srvDescFalla").value.trim(); equipoActualizado = { ...eq, status: "PRESENTA_FALLA", ubicacion, fechaUltimoMtto: fecha, motivoUltimoServicio: state.motivoActual, proximaActividad: "", fechaProximaActividad: "", observaciones: desc \vert{}\vert{} eq.observaciones \vert{}\vert{} "", prioridad: state.prioridadActual, reportadoPor: usuarioNombre };  servicio = { idServicio: "SRV-" + Date.now(), codigo: eq.codigo, equipo: eq.equipo, motivoOSrvicio: state.motivoActual, fechaServicio: fecha, proximaActividad: "", fechaProximaActividad: "", observaciones: "", usuario: usuarioNombre, prioridad: state.prioridadActual, descripcion: desc }; } else { const trabajo = document.getElementById("srvTrabajo").value.trim(); const repuestos = document.getElementById("srvRepuestos").value.trim(); const obsExtra = document.getElementById("srvObs").value.trim(); const esDesinc = state.motivoActual === "Desincorporación"; const dias = document.getElementById("srvFrecuencia").value \vert{}\vert{} 90; const fechaProx = esDesinc ? "" : sumarDias(fecha, dias); const proxAct = esDesinc ? "" : "Mantenimiento preventivo";  const obsConsolidadas = [ trabajo ? `Trabajo: ${trabajo}` : "",
-          repuestos ? `Repuestos: ${repuestos}` : "", obsExtra ].filter(Boolean).join(" \vert{} ");  equipoActualizado = { ...eq, status: esDesinc ? "DESINCORPORADO" : "OPERATIVO", ubicacion, fechaUltimoMtto: fecha, motivoUltimoServicio: state.motivoActual, proximaActividad: proxAct, fechaProximaActividad: fechaProx, observaciones: obsConsolidadas \vert{}\vert{} eq.observaciones \vert{}\vert{} "", prioridad: "", reportadoPor: "" };  servicio = { idServicio: "SRV-" + Date.now(), codigo: eq.codigo, equipo: eq.equipo, motivoOSrvicio: state.motivoActual, fechaServicio: fecha, proximaActividad: proxAct, fechaProximaActividad: fechaProx, observaciones: obsConsolidadas, usuario: usuarioNombre, prioridad: "", descripcion: trabajo }; }  try { const res = await apiWrite({ action: "guardarServicio", equipo: equipoActualizado, servicio });  if (!res \vert{}\vert{} !res.ok) throw new Error((res && res.error) \vert{}\vert{} "No se pudo guardar"); cerrarModal("modalServicio"); toast(res.message \vert{}\vert{} "Registro guardado correctamente"); await cargarDatos(false); } catch (e) { toast("Error: " + e.message); } finally { btn.disabled = false; btn.textContent = "Guardar"; } }  function abrirModalEquipo() { state.editandoEquipo = false; document.getElementById("eqModalTitulo").textContent = "Nuevo Equipo"; document.getElementById("eqCodigo").disabled = false; document.getElementById("eqCodigo").value = ""; document.getElementById("eqSerial").value = ""; document.getElementById("eqNombre").value = ""; document.getElementById("eqCarac").value = ""; document.getElementById("eqUbicacion").value = ""; document.getElementById("eqFechaAdq").value = hoyFormateado(); abrirModal("modalEquipo"); }  function editarEquipoModal(codigoEnc) { const eq = buscarEquipoExacto(codigoEnc); if (!eq) return; state.editandoEquipo = true; document.getElementById("eqModalTitulo").textContent = `Editar ${eq.codigo}`;
+      document.getElementById("srvProximaPreview").textContent = `Próxima actividad (Mantenimiento preventivo): ${prox}`;
+    }
+
+    async function guardarServicio() {
+      const eq = state.equipoSeleccionadoSrv;
+      if (!eq) return toast("Selecciona un equipo primero");
+
+      const btn = document.getElementById("btnGuardarSrv");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      const esFalla = state.motivoActual.toLowerCase().includes("falla");
+      const fecha = document.getElementById("srvFecha").value.trim() || hoyFormateado();
+      const ubicacion = document.getElementById("srvUbicacion").value.trim() || eq.ubicacion;
+      const usuarioNombre = (state.usuarioActual && (state.usuarioActual.nombre || state.usuarioActual.usuario)) || "Web";
+
+      let equipoActualizado, servicio;
+
+      if (esFalla) {
+        const desc = document.getElementById("srvDescFalla").value.trim();
+        equipoActualizado = {
+          ...eq,
+          status: "PRESENTA_FALLA",
+          ubicacion,
+          fechaUltimoMtto: fecha,
+          motivoUltimoServicio: state.motivoActual,
+          proximaActividad: "",
+          fechaProximaActividad: "",
+          observaciones: desc || eq.observaciones || "",
+          prioridad: state.prioridadActual,
+          reportadoPor: usuarioNombre
+        };
+
+        servicio = {
+          idServicio: "SRV-" + Date.now(),
+          codigo: eq.codigo,
+          equipo: eq.equipo,
+          motivoOSrvicio: state.motivoActual,
+          fechaServicio: fecha,
+          proximaActividad: "",
+          fechaProximaActividad: "",
+          observaciones: "",
+          usuario: usuarioNombre,
+          prioridad: state.prioridadActual,
+          descripcion: desc
+        };
+      } else {
+        const trabajo = document.getElementById("srvTrabajo").value.trim();
+        const repuestos = document.getElementById("srvRepuestos").value.trim();
+        const obsExtra = document.getElementById("srvObs").value.trim();
+        const esDesinc = state.motivoActual === "Desincorporación";
+        const dias = document.getElementById("srvFrecuencia").value || 90;
+        const fechaProx = esDesinc ? "" : sumarDias(fecha, dias);
+        const proxAct = esDesinc ? "" : "Mantenimiento preventivo";
+
+        const obsConsolidadas = [
+          trabajo ? `Trabajo: ${trabajo}` : "",
+          repuestos ? `Repuestos: ${repuestos}` : "",
+          obsExtra
+        ].filter(Boolean).join(" | ");
+
+        equipoActualizado = {
+          ...eq,
+          status: esDesinc ? "DESINCORPORADO" : "OPERATIVO",
+          ubicacion,
+          fechaUltimoMtto: fecha,
+          motivoUltimoServicio: state.motivoActual,
+          proximaActividad: proxAct,
+          fechaProximaActividad: fechaProx,
+          observaciones: obsConsolidadas || eq.observaciones || "",
+          prioridad: "",
+          reportadoPor: ""
+        };
+
+        servicio = {
+          idServicio: "SRV-" + Date.now(),
+          codigo: eq.codigo,
+          equipo: eq.equipo,
+          motivoOSrvicio: state.motivoActual,
+          fechaServicio: fecha,
+          proximaActividad: proxAct,
+          fechaProximaActividad: fechaProx,
+          observaciones: obsConsolidadas,
+          usuario: usuarioNombre,
+          prioridad: "",
+          descripcion: trabajo
+        };
+      }
+
+      try {
+        const res = await apiWrite({
+          action: "guardarServicio",
+          equipo: equipoActualizado,
+          servicio
+        });
+
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo guardar");
+        cerrarModal("modalServicio");
+        toast(res.message || "Registro guardado correctamente");
+        await cargarDatos(false);
+      } catch (e) {
+        toast("Error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar";
+      }
+    }
+
+    function abrirModalEquipo() {
+      state.editandoEquipo = false;
+      document.getElementById("eqModalTitulo").textContent = "Nuevo Equipo";
+      document.getElementById("eqCodigo").disabled = false;
+      document.getElementById("eqCodigo").value = "";
+      document.getElementById("eqSerial").value = "";
+      document.getElementById("eqNombre").value = "";
+      document.getElementById("eqCarac").value = "";
+      document.getElementById("eqUbicacion").value = "";
+      document.getElementById("eqFechaAdq").value = hoyFormateado();
+      abrirModal("modalEquipo");
+    }
+
+    function editarEquipoModal(codigoEnc) {
+      const eq = buscarEquipoExacto(codigoEnc);
+      if (!eq) return;
+      state.editandoEquipo = true;
+      document.getElementById("eqModalTitulo").textContent = `Editar ${eq.codigo}`;
       document.getElementById("eqCodigo").value = eq.codigo;
       document.getElementById("eqCodigo").disabled = true;
       document.getElementById("eqSerial").value = eq.id || "";
@@ -1025,6 +1270,71 @@
         <div class="history-item" style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <strong>${u.nombre || u.usuario}</strong> <small style="color:var(--accent);">(${u.rol || "USER"})</small>
-            <div style="font-size:12px;color:var(--muted);">${u.correo \vert{}\vert{} "Sin correo"} • Activo: ${u.activo || "SI"}</div>
+            <div style="font-size:12px;color:var(--muted);">${u.correo || "Sin correo"} • Activo: ${u.activo || "SI"}</div>
           </div>
-          <button class="btn btn
+          <button class="btn btn-secondary" style="padding:6px 10px;" onclick="cargarUsuarioForm('${encodeURIComponent(u.usuario)}')">Editar</button>
+        </div>
+      `).join("");
+      abrirModal("modalUsuarios");
+    }
+
+    function cargarUsuarioForm(usrEnc) {
+      const login = decodeURIComponent(usrEnc).toLowerCase();
+      const u = state.usuarios.find(x => String(x.usuario || "").toLowerCase() === login);
+      if (!u) return;
+      document.getElementById("usrLogin").value = u.usuario || "";
+      document.getElementById("usrNombre").value = u.nombre || "";
+      document.getElementById("usrPin").value = u.pin || "";
+      document.getElementById("usrRol").value = (u.rol || "USER").toUpperCase();
+      document.getElementById("usrCorreo").value = u.correo || "";
+      document.getElementById("usrActivo").value = (u.activo || "SI").toUpperCase();
+    }
+
+    async function guardarUsuario() {
+      const usuario = document.getElementById("usrLogin").value.trim();
+      const pin = document.getElementById("usrPin").value.trim();
+      if (!usuario || !pin) return toast("Usuario y PIN son obligatorios");
+
+      try {
+        const res = await apiWrite({
+          action: "guardarUsuario",
+          usuarioObj: {
+            usuario,
+            nombre: document.getElementById("usrNombre").value.trim() || usuario,
+            pin,
+            rol: document.getElementById("usrRol").value,
+            correo: document.getElementById("usrCorreo").value.trim(),
+            activo: document.getElementById("usrActivo").value
+          }
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || "Error al guardar usuario");
+        toast(res.message || "Usuario guardado");
+        await cargarDatos(false);
+        abrirModalUsuarios();
+      } catch (e) {
+        toast("Error: " + e.message);
+      }
+    }
+
+    // Inicialización al cargar
+    window.addEventListener("DOMContentLoaded", async () => {
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      const lastUser = localStorage.getItem("servmtto_last_user");
+      if (lastUser) document.getElementById("loginUser").value = lastUser;
+
+      await cargarDatos(false);
+
+      const savedSession = localStorage.getItem("servmtto_session");
+      if (savedSession) {
+        try {
+          state.usuarioActual = JSON.parse(savedSession);
+          mostrarApp();
+        } catch (_) {}
+      }
+    });
+  </script>
+</body>
+</html>
