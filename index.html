@@ -1207,17 +1207,36 @@
       }
     }
 
+    function generarSiguienteCodigo() {
+      let maxNum = 0;
+      (state.equipos || []).forEach(eq => {
+        const raw = String(eq.codigo || "").trim().toUpperCase();
+        const matchEq = raw.match(/^EQ[-_\s]*(\d+)$/);
+        const matchNum = matchEq ? matchEq[1] : (raw.match(/(\d+)$/) ? raw.match(/(\d+)$/)[1] : null);
+        if (matchNum) {
+          const n = parseInt(matchNum, 10);
+          if (!isNaN(n) && n > maxNum) maxNum = n;
+        }
+      });
+      const siguiente = String(maxNum + 1).padStart(3, "0");
+      return `EQ-${siguiente}`;
+    }
+
     function abrirModalEquipo() {
       state.editandoEquipo = false;
       document.getElementById("eqModalTitulo").textContent = "Nuevo Equipo";
       document.getElementById("eqCodigo").disabled = false;
-      document.getElementById("eqCodigo").value = "";
+      document.getElementById("eqCodigo").value = generarSiguienteCodigo();
       document.getElementById("eqSerial").value = "";
       document.getElementById("eqNombre").value = "";
       document.getElementById("eqCarac").value = "";
       document.getElementById("eqUbicacion").value = "";
       document.getElementById("eqFechaAdq").value = hoyFormateado();
       abrirModal("modalEquipo");
+      setTimeout(() => {
+        const serialInput = document.getElementById("eqSerial");
+        if (serialInput) serialInput.focus();
+      }, 60);
     }
 
     function editarEquipoModal(codigoEnc) {
