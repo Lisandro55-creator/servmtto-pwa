@@ -368,8 +368,14 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 12px 14px;
       margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
     }
 
     .history-top {
@@ -378,6 +384,18 @@
       align-items: center;
       margin-bottom: 6px;
       gap: 8px;
+    }
+
+    .detail-box {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 42px;
     }
 
     .priority-row {
@@ -619,6 +637,92 @@
     </div>
   </div>
 
+  <!-- MODAL DETALLE / EDICIÓN DE REGISTRO DEL HISTORIAL -->
+  <div id="modalDetalleHistorial" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="detHistEquipoTitulo" class="modal-title">EQ-002 • Equipo</h2>
+          <div id="detHistSubtitulo" style="font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;">Mantenimiento • 05-12-2026</div>
+        </div>
+        <button class="icon-btn" onclick="cerrarModal('modalDetalleHistorial')">✕</button>
+      </div>
+
+      <!-- VISTA LECTURA -->
+      <div id="detHistVistaLectura">
+        <div class="field">
+          <label>Descripción</label>
+          <div id="detHistDesc" class="detail-box">—</div>
+        </div>
+
+        <div id="detHistGrupoRepuestos" class="field">
+          <label>Repuestos</label>
+          <div id="detHistRepuestos" class="detail-box">—</div>
+        </div>
+
+        <div id="detHistGrupoProximo" class="field">
+          <label>Próximo mantenimiento</label>
+          <div id="detHistProximo" class="detail-box">—</div>
+        </div>
+
+        <div id="detHistGrupoPrioridad" class="field hidden">
+          <label>Prioridad</label>
+          <div id="detHistPrioridad" class="detail-box">—</div>
+        </div>
+
+        <div class="field">
+          <label>Reportado por</label>
+          <div id="detHistUsuario" class="detail-box">—</div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <div id="detHistAdminBtns" class="hidden" style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" onclick="activarEdicionHistorial()">✎ Editar</button>
+            <button id="btnEliminarHist" class="btn btn-danger" onclick="eliminarRegistroHistorial()">🗑 Eliminar</button>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;" onclick="cerrarModal('modalDetalleHistorial')">Cerrar</button>
+        </div>
+      </div>
+
+      <!-- VISTA EDICIÓN (SOLO ADMIN) -->
+      <div id="detHistVistaEdicion" class="hidden">
+        <div class="field">
+          <label>Fecha (dd-MM-yyyy)</label>
+          <input id="editHistFecha" class="input" />
+        </div>
+
+        <div class="field">
+          <label>Descripción</label>
+          <textarea id="editHistDesc" class="textarea"></textarea>
+        </div>
+
+        <div id="editHistGrupoRepuestos" class="field">
+          <label>Repuestos</label>
+          <input id="editHistRepuestos" class="input" />
+        </div>
+
+        <div id="editHistGrupoProximo" class="field">
+          <label>Próximo mantenimiento (dd-MM-yyyy)</label>
+          <input id="editHistProximo" class="input" placeholder="Ej. 05-03-2027" />
+        </div>
+
+        <div id="editHistGrupoPrioridad" class="field hidden">
+          <label>Prioridad</label>
+          <select id="editHistPrioridad" class="select">
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button class="btn btn-secondary" onclick="cancelarEdicionHistorial()">Cancelar</button>
+          <button id="btnGuardarEdicionHist" class="btn btn-primary" onclick="guardarEdicionHistorial()">Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CREAR / EDITAR EQUIPO (ADMIN) -->
   <div id="modalEquipo" class="modal-backdrop">
     <div class="modal">
@@ -739,6 +843,10 @@
       prioridadActual: "Media",
       editandoEquipo: false
     };
+
+    let _historialActualItems = [];
+    let _historialActualEquipo = null;
+    let _registroHistorialSeleccionado = null;
 
     function hoyFormateado() {
       const d = new Date();
@@ -965,6 +1073,7 @@
       const eq = buscarEquipoExacto(codigoEnc);
       if (!eq) return;
 
+      _historialActualEquipo = eq;
       document.getElementById("histTitulo").textContent = `Historial • ${eq.codigo}`;
       document.getElementById("histSubtitulo").textContent = `${eq.equipo} (${eq.ubicacion || "Sin ubicación"})`;
 
@@ -978,26 +1087,202 @@
         .filter(s => String(s.codigo || "").trim().toLowerCase() === String(eq.codigo || "").trim().toLowerCase())
         .reverse();
 
+      _historialActualItems = registros;
+
       const lista = document.getElementById("histLista");
       if (registros.length === 0) {
         lista.innerHTML = `<div style="color:var(--muted);padding:16px;text-align:center;">Este equipo aún no tiene servicios registrados.</div>`;
       } else {
-        lista.innerHTML = registros.map(r => `
-          <div class="history-item">
-            <div class="history-top">
-              <strong>${r.motivoOSrvicio || "Servicio"}</strong>
-              <span style="color:var(--accent);font-size:12px;font-weight:700;">${r.fechaServicio || ""}</span>
+        lista.innerHTML = registros.map((r, idx) => {
+          const descCorta = r.descripcion || r.observaciones || "Sin descripción";
+          return `
+            <div class="history-item" onclick="abrirDetalleHistorial(${idx})">
+              <div class="history-top">
+                <strong>${r.motivoOSrvicio || "Servicio"}</strong>
+                <span style="color:var(--accent);font-size:12px;font-weight:700;">${r.fechaServicio || ""}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text);line-height:1.45;">Descripción: ${descCorta}</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px;">Reportado por: ${r.usuario || "No especificado"}</div>
             </div>
-            ${r.descripcion ? `<div style="font-size:13px;margin-bottom:4px;">Descripción: ${r.descripcion}</div>` : ""}
-            ${r.observaciones ? `<div style="font-size:13px;margin-bottom:4px;">${r.observaciones}</div>` : ""}
-            ${r.prioridad ? `<div style="font-size:12px;color:#fb923c;font-weight:700;">Prioridad: ${r.prioridad}</div>` : ""}
-            ${r.fechaProximaActividad ? `<div style="font-size:12px;color:#94a3b8;">Próximo: ${r.proximaActividad || "Preventivo"} (${r.fechaProximaActividad})</div>` : ""}
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Registrado por: ${r.usuario || "No especificado"}</div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
 
       abrirModal("modalHistorial");
+    }
+
+    function abrirDetalleHistorial(idx) {
+      const r = _historialActualItems[idx];
+      const eq = _historialActualEquipo;
+      if (!r || !eq) return;
+
+      _registroHistorialSeleccionado = r;
+      const esAdmin = state.usuarioActual && String(state.usuarioActual.rol || "").trim().toUpperCase() === "ADMIN";
+      const motivo = r.motivoOSrvicio || "Servicio";
+      const esFalla = motivo.toLowerCase().includes("falla");
+
+      const obsRaw = String(r.observaciones || "");
+      let repuestosTxt = "Sin repuestos";
+      let obsExtra = "";
+
+      const partes = obsRaw.split("|").map(p => p.trim()).filter(Boolean);
+      partes.forEach(p => {
+        if (/^repuestos:/i.test(p)) {
+          repuestosTxt = p.replace(/^repuestos:\s*/i, "").trim() || "Sin repuestos";
+        } else if (!/^trabajo:/i.test(p)) {
+          obsExtra = obsExtra ? `${obsExtra} • ${p}` : p;
+        }
+      });
+
+      const descPrincipal = r.descripcion || obsRaw || "Sin descripción";
+      const descCompleta = obsExtra && obsExtra !== descPrincipal
+        ? `${descPrincipal} (${obsExtra})`
+        : descPrincipal;
+
+      document.getElementById("detHistVistaLectura").classList.remove("hidden");
+      document.getElementById("detHistVistaEdicion").classList.add("hidden");
+      document.getElementById("detHistAdminBtns").classList.toggle("hidden", !esAdmin);
+
+      document.getElementById("detHistEquipoTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("detHistSubtitulo").textContent = `${motivo} • ${r.fechaServicio || ""}`;
+      document.getElementById("detHistDesc").textContent = descCompleta;
+      document.getElementById("detHistUsuario").textContent = r.usuario || "No especificado";
+
+      document.getElementById("detHistGrupoRepuestos").classList.toggle("hidden", esFalla);
+      document.getElementById("detHistGrupoProximo").classList.toggle("hidden", esFalla || !r.fechaProximaActividad);
+      document.getElementById("detHistGrupoPrioridad").classList.toggle("hidden", !esFalla);
+
+      if (esFalla) {
+        document.getElementById("detHistPrioridad").textContent = r.prioridad || "Media";
+      } else {
+        document.getElementById("detHistRepuestos").textContent = repuestosTxt;
+        document.getElementById("detHistProximo").textContent = r.fechaProximaActividad
+          ? `${r.proximaActividad || "Mantenimiento preventivo"} (${r.fechaProximaActividad})`
+          : "No aplica";
+      }
+
+      abrirModal("modalDetalleHistorial");
+    }
+
+    function activarEdicionHistorial() {
+      const r = _registroHistorialSeleccionado;
+      if (!r) return;
+
+      const motivo = r.motivoOSrvicio || "Servicio";
+      const esFalla = motivo.toLowerCase().includes("falla");
+      const esDesinc = motivo === "Desincorporación";
+
+      const obsRaw = String(r.observaciones || "");
+      let repuestosTxt = "";
+      obsRaw.split("|").map(p => p.trim()).forEach(p => {
+        if (/^repuestos:/i.test(p)) {
+          repuestosTxt = p.replace(/^repuestos:\s*/i, "").trim();
+        }
+      });
+
+      document.getElementById("editHistFecha").value = r.fechaServicio || "";
+      document.getElementById("editHistDesc").value = r.descripcion || r.observaciones || "";
+      document.getElementById("editHistRepuestos").value = repuestosTxt;
+      document.getElementById("editHistProximo").value = r.fechaProximaActividad || "";
+      document.getElementById("editHistPrioridad").value = r.prioridad || "Media";
+
+      document.getElementById("editHistGrupoRepuestos").classList.toggle("hidden", esFalla);
+      document.getElementById("editHistGrupoProximo").classList.toggle("hidden", esFalla || esDesinc);
+      document.getElementById("editHistGrupoPrioridad").classList.toggle("hidden", !esFalla);
+
+      document.getElementById("detHistVistaLectura").classList.add("hidden");
+      document.getElementById("detHistVistaEdicion").classList.remove("hidden");
+    }
+
+    function cancelarEdicionHistorial() {
+      document.getElementById("detHistVistaEdicion").classList.add("hidden");
+      document.getElementById("detHistVistaLectura").classList.remove("hidden");
+    }
+
+    async function guardarEdicionHistorial() {
+      const r = _registroHistorialSeleccionado;
+      const eq = _historialActualEquipo;
+      if (!r || !eq) return;
+
+      const motivo = r.motivoOSrvicio || "Servicio";
+      const esFalla = motivo.toLowerCase().includes("falla");
+      const fechaServicio = document.getElementById("editHistFecha").value.trim() || r.fechaServicio;
+      const descripcion = document.getElementById("editHistDesc").value.trim();
+      const repuestos = document.getElementById("editHistRepuestos").value.trim();
+      const fechaProximaActividad = esFalla ? "" : document.getElementById("editHistProximo").value.trim();
+      const prioridad = esFalla ? document.getElementById("editHistPrioridad").value : "";
+
+      const observaciones = esFalla
+        ? ""
+        : [
+            descripcion ? `Trabajo: ${descripcion}` : "",
+            repuestos ? `Repuestos: ${repuestos}` : ""
+          ].filter(Boolean).join(" | ");
+
+      const btn = document.getElementById("btnGuardarEdicionHist");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      try {
+        const res = await apiWrite({
+          action: "editarServicio",
+          servicio: {
+            ...r,
+            fechaServicio,
+            descripcion,
+            observaciones,
+            fechaProximaActividad,
+            proximaActividad: fechaProximaActividad ? (r.proximaActividad || "Mantenimiento preventivo") : "",
+            prioridad
+          }
+        });
+
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo actualizar");
+
+        cerrarModal("modalDetalleHistorial");
+        toast(res.message || "Registro actualizado");
+        await cargarDatos(false);
+        verHistorial(encodeURIComponent(eq.codigo));
+      } catch (e) {
+        toast("Error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar Cambios";
+      }
+    }
+
+    async function eliminarRegistroHistorial() {
+      const r = _registroHistorialSeleccionado;
+      const eq = _historialActualEquipo;
+      if (!r || !eq) return;
+
+      if (!confirm(`¿Seguro que deseas eliminar este registro (${r.motivoOSrvicio || "Servicio"} del ${r.fechaServicio || ""})?`)) {
+        return;
+      }
+
+      const btn = document.getElementById("btnEliminarHist");
+      btn.disabled = true;
+      btn.textContent = "Eliminando...";
+
+      try {
+        const res = await apiWrite({
+          action: "eliminarServicio",
+          idServicio: r.idServicio,
+          codigo: eq.codigo
+        });
+
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo eliminar");
+
+        cerrarModal("modalDetalleHistorial");
+        toast(res.message || "Registro eliminado");
+        await cargarDatos(false);
+        verHistorial(encodeURIComponent(eq.codigo));
+      } catch (e) {
+        toast("Error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🗑 Eliminar";
+      }
     }
 
     function abrirSelectorMotivo(codigoEnc) {
