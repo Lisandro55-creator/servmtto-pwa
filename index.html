@@ -1079,7 +1079,7 @@ function resolverNombreUsuario(valorUsuario) {
       return (usr && String(usr.nombre || "").trim()) ? String(usr.nombre).trim() : raw;
     }
     function verHistorial(codigoEnc) {
-      const autorNombre = resolverNombreUsuario(r.usuario);
+      const eq = buscarEquipoExacto(codigoEnc);
       if (!eq) return;
 
       _historialActualEquipo = eq;
@@ -1104,6 +1104,7 @@ function resolverNombreUsuario(valorUsuario) {
       } else {
         lista.innerHTML = registros.map((r, idx) => {
           const descCorta = r.descripcion || r.observaciones || "Sin descripción";
+          const autorNombre = resolverNombreUsuario(r.usuario);
           return `
             <div class="history-item" onclick="abrirDetalleHistorial(${idx})">
               <div class="history-top">
