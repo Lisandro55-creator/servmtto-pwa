@@ -180,6 +180,10 @@
       border-color: #475569;
     }
 
+    .card.clickable {
+      cursor: pointer;
+    }
+
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -723,6 +727,63 @@
     </div>
   </div>
 
+  <!-- MODAL DETALLE DE EQUIPO -->
+  <div id="modalDetalleEquipo" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="detEqTitulo" class="modal-title">EQ-001 • Equipo</h2>
+          <div id="detEqSubtitulo" style="font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;">Estado • Ubicación</div>
+        </div>
+        <button class="icon-btn" onclick="cerrarModal('modalDetalleEquipo')">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Serial / ID</label>
+        <div id="detEqSerial" class="detail-box">—</div>
+      </div>
+
+      <div class="field">
+        <label>Características / Modelo</label>
+        <div id="detEqCarac" class="detail-box">—</div>
+      </div>
+
+      <div class="field">
+        <label>Fecha de adquisición</label>
+        <div id="detEqFechaAdq" class="detail-box">—</div>
+      </div>
+
+      <div class="field">
+        <label>Último mantenimiento / evento</label>
+        <div id="detEqUltimoMtto" class="detail-box">—</div>
+      </div>
+
+      <div class="field">
+        <label>Próxima actividad</label>
+        <div id="detEqProxima" class="detail-box">—</div>
+      </div>
+
+      <div class="field">
+        <label>Observaciones</label>
+        <div id="detEqObs" class="detail-box">—</div>
+      </div>
+
+      <div id="detEqGrupoReporte" class="field hidden">
+        <label>Último reporte de falla</label>
+        <div id="detEqReporte" class="detail-box">—</div>
+      </div>
+
+      <div class="card-actions" style="justify-content:space-between;margin-top:16px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnDetEqHistorial" class="btn btn-secondary">📋 Historial</button>
+          <button id="btnDetEqReporte" class="btn btn-primary">＋ Reporte</button>
+          <button id="btnDetEqEditar" class="btn btn-secondary hidden">✎ Editar</button>
+        </div>
+        <button class="btn btn-secondary" onclick="cerrarModal('modalDetalleEquipo')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CREAR / EDITAR EQUIPO (ADMIN) -->
   <div id="modalEquipo" class="modal-backdrop">
     <div class="modal">
@@ -1036,7 +1097,7 @@
         const descLimpia = String(eq.caracteristicas || "").replace(/\s*\n+\s*/g, " • ");
 
         return `
-          <div class="card">
+          <div class="card clickable" onclick="abrirDetalleEquipo('${codeEsc}')">
             <div class="card-head">
               <div class="eq-title-line">${eq.codigo} • ${eq.equipo}</div>
               <span class="badge ${badgeClass}">${badgeText}</span>
@@ -1053,7 +1114,7 @@
               <strong style="color:var(--text);">Último mtto:</strong> ${eq.fechaUltimoMtto || "Sin registro"}${eq.motivoUltimoServicio ? ` (${eq.motivoUltimoServicio})` : ""}
             </div>
 
-            <div class="card-actions">
+            <div class="card-actions" onclick="event.stopPropagation()">
               <button class="btn btn-secondary" onclick="verHistorial('${codeEsc}')">📋 Historial</button>
               <button class="btn btn-primary" onclick="abrirSelectorMotivo('${codeEsc}')">＋ Reporte</button>
               ${esAdmin ? `<button class="btn btn-secondary" onclick="editarEquipoModal('${codeEsc}')">✎</button>` : ""}
@@ -1068,7 +1129,8 @@
       const codigo = decodeURIComponent(codigoEnc).trim().toLowerCase();
       return state.equipos.find(e => String(e.codigo || "").trim().toLowerCase() === codigo) || null;
     }
-function resolverNombreUsuario(valorUsuario) {
+
+    function resolverNombreUsuario(valorUsuario) {
       const raw = String(valorUsuario || "").trim();
       if (!raw) return "No especificado";
       const low = raw.toLowerCase();
@@ -1078,6 +1140,57 @@ function resolverNombreUsuario(valorUsuario) {
       );
       return (usr && String(usr.nombre || "").trim()) ? String(usr.nombre).trim() : raw;
     }
+
+    function abrirDetalleEquipo(codigoEnc) {
+      const eq = buscarEquipoExacto(codigoEnc);
+      if (!eq) return;
+
+      const esAdmin = state.usuarioActual && String(state.usuarioActual.rol || "").trim().toUpperCase() === "ADMIN";
+      const st = eq.status || "OPERATIVO";
+      const estadoTexto = st === "PRESENTA_FALLA" ? "Presenta Falla" : (st === "DESINCORPORADO" ? "Desincorporado" : "Operativo");
+      const codeEsc = encodeURIComponent(eq.codigo);
+
+      document.getElementById("detEqTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("detEqSubtitulo").textContent = `${estadoTexto} • ${eq.ubicacion || "Sin ubicación"}`;
+      document.getElementById("detEqSerial").textContent = eq.id || "No especificado";
+      document.getElementById("detEqCarac").textContent = eq.caracteristicas || "No especificado";
+      document.getElementById("detEqFechaAdq").textContent = eq.fechaAdquisicion || "No registrada";
+      document.getElementById("detEqUltimoMtto").textContent = eq.fechaUltimoMtto
+        ? `${eq.fechaUltimoMtto}${eq.motivoUltimoServicio ? ` • ${eq.motivoUltimoServicio}` : ""}`
+        : "Sin registro";
+      document.getElementById("detEqProxima").textContent = eq.fechaProximaActividad
+        ? `${eq.proximaActividad || "Mantenimiento preventivo"} (${eq.fechaProximaActividad})`
+        : "No programada";
+      document.getElementById("detEqObs").textContent = eq.observaciones || "Sin observaciones";
+
+      const tieneReporte = Boolean(eq.prioridad || eq.reportadoPor);
+      document.getElementById("detEqGrupoReporte").classList.toggle("hidden", !tieneReporte);
+      if (tieneReporte) {
+        const autor = eq.reportadoPor ? resolverNombreUsuario(eq.reportadoPor) : "No especificado";
+        const prio = eq.prioridad ? `Prioridad: ${eq.prioridad}` : "";
+        document.getElementById("detEqReporte").textContent = [prio, `Reportado por: ${autor}`].filter(Boolean).join(" • ");
+      }
+
+      document.getElementById("btnDetEqHistorial").onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        verHistorial(codeEsc);
+      };
+
+      document.getElementById("btnDetEqReporte").onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        abrirSelectorMotivo(codeEsc);
+      };
+
+      const btnEditar = document.getElementById("btnDetEqEditar");
+      btnEditar.classList.toggle("hidden", !esAdmin);
+      btnEditar.onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        editarEquipoModal(codeEsc);
+      };
+
+      abrirModal("modalDetalleEquipo");
+    }
+
     function verHistorial(codigoEnc) {
       const eq = buscarEquipoExacto(codigoEnc);
       if (!eq) return;
