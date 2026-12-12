@@ -1111,7 +1111,7 @@ function resolverNombreUsuario(valorUsuario) {
                 <span style="color:var(--accent);font-size:12px;font-weight:700;">${r.fechaServicio || ""}</span>
               </div>
               <div style="font-size:13px;color:var(--text);line-height:1.45;">Descripción: ${descCorta}</div>
-              <div style="font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px;">Reportado por: ${r.usuario || "No especificado"}</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px;">Reportado por: ${autorNombre}</div>
             </div>
           `;
         }).join("");
@@ -1155,8 +1155,7 @@ function resolverNombreUsuario(valorUsuario) {
       document.getElementById("detHistEquipoTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
       document.getElementById("detHistSubtitulo").textContent = `${motivo} • ${r.fechaServicio || ""}`;
       document.getElementById("detHistDesc").textContent = descCompleta;
-      document.getElementById("detHistUsuario").textContent = r.usuario || "No especificado";
-
+      document.getElementById("detHistUsuario").textContent = resolverNombreUsuario(r.usuario);
       document.getElementById("detHistGrupoRepuestos").classList.toggle("hidden", esFalla);
       document.getElementById("detHistGrupoProximo").classList.toggle("hidden", esFalla || !r.fechaProximaActividad);
       document.getElementById("detHistGrupoPrioridad").classList.toggle("hidden", !esFalla);
