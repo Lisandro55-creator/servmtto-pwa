@@ -1079,7 +1079,7 @@ function resolverNombreUsuario(valorUsuario) {
       return (usr && String(usr.nombre || "").trim()) ? String(usr.nombre).trim() : raw;
     }
     function verHistorial(codigoEnc) {
-      const eq = buscarEquipoExacto(codigoEnc);
+      const autorNombre = resolverNombreUsuario(r.usuario);
       if (!eq) return;
 
       _historialActualEquipo = eq;
