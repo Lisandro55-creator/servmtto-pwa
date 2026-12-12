@@ -1068,7 +1068,16 @@
       const codigo = decodeURIComponent(codigoEnc).trim().toLowerCase();
       return state.equipos.find(e => String(e.codigo || "").trim().toLowerCase() === codigo) || null;
     }
-
+function resolverNombreUsuario(valorUsuario) {
+      const raw = String(valorUsuario || "").trim();
+      if (!raw) return "No especificado";
+      const low = raw.toLowerCase();
+      const usr = (state.usuarios || []).find(u =>
+        String(u.usuario || "").trim().toLowerCase() === low ||
+        String(u.nombre || "").trim().toLowerCase() === low
+      );
+      return (usr && String(usr.nombre || "").trim()) ? String(usr.nombre).trim() : raw;
+    }
     function verHistorial(codigoEnc) {
       const eq = buscarEquipoExacto(codigoEnc);
       if (!eq) return;
