@@ -948,18 +948,36 @@
     let _historialActualEquipo = null;
     let _registroHistorialSeleccionado = null;
 
-    function formatearFechaCorta(valor) {
+function formatearFechaCorta(valor) {
       if (valor === null || valor === undefined) return "";
       const s = String(valor).trim();
       if (!s) return "";
-      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+
+      // 1) ISO: 2026-12-14 o 2026-12-14T04:00:00.000Z
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
       if (isoMatch) {
         return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
       }
+
+      // 2) dd-MM-yyyy o dd/MM/yyyy
       const dmyMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
       if (dmyMatch) {
         return `${dmyMatch[1].padStart(2, "0")}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[3]}`;
       }
+
+      // 3) Formato largo en inglés: "Tue Mar 09 2027 00:00:00 GMT-0400 (hora de Venezuela)"
+      const mesesIngles = {
+        jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+        jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+      };
+      const engMatch = s.match(/^(?:[a-z]{3}\s+)?([a-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
+      if (engMatch && mesesIngles[engMatch[1].toLowerCase()]) {
+        const mm = mesesIngles[engMatch[1].toLowerCase()];
+        const dd = engMatch[2].padStart(2, "0");
+        const yyyy = engMatch[3];
+        return `${dd}-${mm}-${yyyy}`;
+      }
+
       return s;
     }
 
