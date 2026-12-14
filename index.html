@@ -639,6 +639,9 @@
           <div id="histSubtitulo" style="font-size:13px;color:var(--muted);">Aire acondicionado</div>
         </div>
         <div style="display:flex;gap:8px;">
+          <button id="histBtnCorreo" class="icon-btn" title="Enviar resumen por correo" onclick="enviarResumenHistorialCorreo()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </button>
           <button id="histBtnAdd" class="icon-btn blue" title="Agregar reporte a este equipo">＋</button>
           <button class="icon-btn" onclick="cerrarModal('modalHistorial')">✕</button>
         </div>
@@ -1229,6 +1232,36 @@
       }
 
       abrirModal("modalHistorial");
+    }
+
+    async function enviarResumenHistorialCorreo() {
+      const eq = _historialActualEquipo;
+      const usr = state.usuarioActual;
+      if (!eq) return;
+      if (!usr || !usr.usuario) return toast("No se pudo identificar el usuario actual");
+
+      const btn = document.getElementById("histBtnCorreo");
+      if (btn) btn.disabled = true;
+      toast("Enviando resumen por correo...");
+
+      try {
+        const res = await apiWrite({
+          action: "enviarResumenHistorialCorreo",
+          codigo: eq.codigo,
+          equipo: eq.equipo,
+          ubicacion: eq.ubicacion || "",
+          solicitadoPorUsuario: usr.usuario,
+          solicitadoPorNombre: usr.nombre || usr.usuario,
+          registros: _historialActualItems || []
+        });
+
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo enviar el correo");
+        toast(res.message || "Resumen enviado por correo con copia a administradores");
+      } catch (e) {
+        toast("Error al enviar correo: " + e.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function abrirDetalleHistorial(idx) {
