@@ -1879,13 +1879,21 @@ function formatearFechaCorta(valor) {
         });
         if (!res || !res.ok) throw new Error((res && res.error) || "Error al guardar usuario");
         toast(res.message || "Usuario guardado");
+        limpiarFormularioUsuario();
         await cargarDatos(false);
         abrirModalUsuarios();
       } catch (e) {
         toast("Error: " + e.message);
       }
     }
-
+function limpiarFormularioUsuario() {
+      document.getElementById("usrLogin").value = "";
+      document.getElementById("usrNombre").value = "";
+      document.getElementById("usrPin").value = "";
+      document.getElementById("usrRol").value = "USER";
+      document.getElementById("usrCorreo").value = "";
+      document.getElementById("usrActivo").value = "SI";
+    }
     // Inicialización al cargar
     window.addEventListener("DOMContentLoaded", async () => {
       if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
