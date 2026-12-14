@@ -104,6 +104,7 @@
     }
 
     .icon-btn:hover { background: var(--surface-2); }
+    .icon-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .icon-btn.accent { color: var(--accent); }
     .icon-btn.blue { color: #60a5fa; }
 
@@ -334,6 +335,30 @@
       margin: 0;
     }
 
+    .status-banner {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      line-height: 1.35;
+    }
+    .status-banner.info {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+    }
+    .status-banner.success {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+    .status-banner.error {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
     .field {
       margin-bottom: 12px;
     }
@@ -436,9 +461,11 @@
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
-      z-index: 90;
+      z-index: 200;
       display: none;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
     }
 
     .login-wrap {
@@ -646,6 +673,7 @@
           <button class="icon-btn" onclick="cerrarModal('modalHistorial')">✕</button>
         </div>
       </div>
+      <div id="histCorreoBanner" class="status-banner hidden"></div>
       <div id="histLista"></div>
     </div>
   </div>
@@ -920,6 +948,21 @@
     let _historialActualEquipo = null;
     let _registroHistorialSeleccionado = null;
 
+    function formatearFechaCorta(valor) {
+      if (valor === null || valor === undefined) return "";
+      const s = String(valor).trim();
+      if (!s) return "";
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+      if (isoMatch) {
+        return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmyMatch) {
+        return `${dmyMatch[1].padStart(2, "0")}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[3]}`;
+      }
+      return s;
+    }
+
     function hoyFormateado() {
       const d = new Date();
       const dd = String(d.getDate()).padStart(2, "0");
@@ -929,7 +972,8 @@
     }
 
     function sumarDias(fechaStr, dias) {
-      const partes = String(fechaStr || "").split("-");
+      const normalizada = formatearFechaCorta(fechaStr);
+      const partes = String(normalizada || "").split("-");
       let base = new Date();
       if (partes.length === 3) {
         base = new Date(Number(partes[2]), Number(partes[1]) - 1, Number(partes[0]));
@@ -947,7 +991,7 @@
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3800);
     }
 
     function abrirModal(id) { document.getElementById(id).classList.add("open"); }
@@ -988,8 +1032,19 @@
         const data = await apiGet();
         if (!data || !data.ok) throw new Error((data && data.error) || "Error de respuesta");
 
-        state.equipos = data.equipos || [];
-        state.servicios = data.servicios || [];
+        state.equipos = (data.equipos || []).map(eq => ({
+          ...eq,
+          fechaAdquisicion: formatearFechaCorta(eq.fechaAdquisicion),
+          fechaUltimoMtto: formatearFechaCorta(eq.fechaUltimoMtto),
+          fechaProximaActividad: formatearFechaCorta(eq.fechaProximaActividad)
+        }));
+
+        state.servicios = (data.servicios || []).map(s => ({
+          ...s,
+          fechaServicio: formatearFechaCorta(s.fechaServicio),
+          fechaProximaActividad: formatearFechaCorta(s.fechaProximaActividad)
+        }));
+
         state.usuarios = data.usuarios || [];
 
         if (statusEl) statusEl.textContent = `Sincronizado (${state.equipos.length} equipos)`;
@@ -1095,6 +1150,8 @@
         const badgeText = st === "PRESENTA_FALLA" ? "Presenta Falla" : (st === "DESINCORPORADO" ? "Desincorporado" : "Operativo");
         const codeEsc = encodeURIComponent(eq.codigo);
         const descLimpia = String(eq.caracteristicas || "").replace(/\s*\n+\s*/g, " • ");
+        const fechaProx = formatearFechaCorta(eq.fechaProximaActividad);
+        const fechaUlt = formatearFechaCorta(eq.fechaUltimoMtto);
 
         return `
           <div class="card clickable" onclick="abrirDetalleEquipo('${codeEsc}')">
@@ -1107,11 +1164,11 @@
 
             <div class="eq-bottom-meta">
               <span>Ubicación: <strong style="color:var(--text);font-weight:600;">${eq.ubicacion || "Sin ubicación"}</strong></span>
-              ${eq.fechaProximaActividad ? `<span class="eq-next-date">Próx: ${eq.fechaProximaActividad}</span>` : ""}
+              ${fechaProx ? `<span class="eq-next-date">Próx: ${fechaProx}</span>` : ""}
             </div>
 
             <div class="eq-last-mtto">
-              <strong style="color:var(--text);">Último mtto:</strong> ${eq.fechaUltimoMtto || "Sin registro"}${eq.motivoUltimoServicio ? ` (${eq.motivoUltimoServicio})` : ""}
+              <strong style="color:var(--text);">Último mtto:</strong> ${fechaUlt || "Sin registro"}${eq.motivoUltimoServicio ? ` (${eq.motivoUltimoServicio})` : ""}
             </div>
 
             <div class="card-actions" onclick="event.stopPropagation()">
@@ -1149,17 +1206,20 @@
       const st = eq.status || "OPERATIVO";
       const estadoTexto = st === "PRESENTA_FALLA" ? "Presenta Falla" : (st === "DESINCORPORADO" ? "Desincorporado" : "Operativo");
       const codeEsc = encodeURIComponent(eq.codigo);
+      const fechaAdq = formatearFechaCorta(eq.fechaAdquisicion);
+      const fechaUlt = formatearFechaCorta(eq.fechaUltimoMtto);
+      const fechaProx = formatearFechaCorta(eq.fechaProximaActividad);
 
       document.getElementById("detEqTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
       document.getElementById("detEqSubtitulo").textContent = `${estadoTexto} • ${eq.ubicacion || "Sin ubicación"}`;
       document.getElementById("detEqSerial").textContent = eq.id || "No especificado";
       document.getElementById("detEqCarac").textContent = eq.caracteristicas || "No especificado";
-      document.getElementById("detEqFechaAdq").textContent = eq.fechaAdquisicion || "No registrada";
-      document.getElementById("detEqUltimoMtto").textContent = eq.fechaUltimoMtto
-        ? `${eq.fechaUltimoMtto}${eq.motivoUltimoServicio ? ` • ${eq.motivoUltimoServicio}` : ""}`
+      document.getElementById("detEqFechaAdq").textContent = fechaAdq || "No registrada";
+      document.getElementById("detEqUltimoMtto").textContent = fechaUlt
+        ? `${fechaUlt}${eq.motivoUltimoServicio ? ` • ${eq.motivoUltimoServicio}` : ""}`
         : "Sin registro";
-      document.getElementById("detEqProxima").textContent = eq.fechaProximaActividad
-        ? `${eq.proximaActividad || "Mantenimiento preventivo"} (${eq.fechaProximaActividad})`
+      document.getElementById("detEqProxima").textContent = fechaProx
+        ? `${eq.proximaActividad || "Mantenimiento preventivo"} (${fechaProx})`
         : "No programada";
       document.getElementById("detEqObs").textContent = eq.observaciones || "Sin observaciones";
 
@@ -1199,6 +1259,12 @@
       document.getElementById("histTitulo").textContent = `Historial • ${eq.codigo}`;
       document.getElementById("histSubtitulo").textContent = `${eq.equipo} (${eq.ubicacion || "Sin ubicación"})`;
 
+      const banner = document.getElementById("histCorreoBanner");
+      if (banner) {
+        banner.className = "status-banner hidden";
+        banner.textContent = "";
+      }
+
       const btnAdd = document.getElementById("histBtnAdd");
       btnAdd.onclick = () => {
         cerrarModal("modalHistorial");
@@ -1207,6 +1273,11 @@
 
       const registros = state.servicios
         .filter(s => String(s.codigo || "").trim().toLowerCase() === String(eq.codigo || "").trim().toLowerCase())
+        .map(s => ({
+          ...s,
+          fechaServicio: formatearFechaCorta(s.fechaServicio),
+          fechaProximaActividad: formatearFechaCorta(s.fechaProximaActividad)
+        }))
         .reverse();
 
       _historialActualItems = registros;
@@ -1241,10 +1312,22 @@
       if (!usr || !usr.usuario) return toast("No se pudo identificar el usuario actual");
 
       const btn = document.getElementById("histBtnCorreo");
+      const banner = document.getElementById("histCorreoBanner");
       if (btn) btn.disabled = true;
+
+      if (banner) {
+        banner.className = "status-banner info";
+        banner.textContent = "Enviando resumen por correo...";
+      }
       toast("Enviando resumen por correo...");
 
       try {
+        const registrosFormateados = (_historialActualItems || []).map(r => ({
+          ...r,
+          fechaServicio: formatearFechaCorta(r.fechaServicio),
+          fechaProximaActividad: formatearFechaCorta(r.fechaProximaActividad)
+        }));
+
         const res = await apiWrite({
           action: "enviarResumenHistorialCorreo",
           codigo: eq.codigo,
@@ -1252,13 +1335,24 @@
           ubicacion: eq.ubicacion || "",
           solicitadoPorUsuario: usr.usuario,
           solicitadoPorNombre: usr.nombre || usr.usuario,
-          registros: _historialActualItems || []
+          registros: registrosFormateados
         });
 
         if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo enviar el correo");
-        toast(res.message || "Resumen enviado por correo con copia a administradores");
+
+        const msgExito = `✓ ${res.message || "Mensaje enviado correctamente"}`;
+        if (banner) {
+          banner.className = "status-banner success";
+          banner.textContent = msgExito;
+        }
+        toast(msgExito);
       } catch (e) {
-        toast("Error al enviar correo: " + e.message);
+        const msgErr = `Error al enviar correo: ${e.message}`;
+        if (banner) {
+          banner.className = "status-banner error";
+          banner.textContent = msgErr;
+        }
+        toast(msgErr);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1273,6 +1367,8 @@
       const esAdmin = state.usuarioActual && String(state.usuarioActual.rol || "").trim().toUpperCase() === "ADMIN";
       const motivo = r.motivoOSrvicio || "Servicio";
       const esFalla = motivo.toLowerCase().includes("falla");
+      const fechaSrv = formatearFechaCorta(r.fechaServicio);
+      const fechaProx = formatearFechaCorta(r.fechaProximaActividad);
 
       const obsRaw = String(r.observaciones || "");
       let repuestosTxt = "Sin repuestos";
@@ -1297,19 +1393,19 @@
       document.getElementById("detHistAdminBtns").classList.toggle("hidden", !esAdmin);
 
       document.getElementById("detHistEquipoTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
-      document.getElementById("detHistSubtitulo").textContent = `${motivo} • ${r.fechaServicio || ""}`;
+      document.getElementById("detHistSubtitulo").textContent = `${motivo} • ${fechaSrv}`;
       document.getElementById("detHistDesc").textContent = descCompleta;
       document.getElementById("detHistUsuario").textContent = resolverNombreUsuario(r.usuario);
       document.getElementById("detHistGrupoRepuestos").classList.toggle("hidden", esFalla);
-      document.getElementById("detHistGrupoProximo").classList.toggle("hidden", esFalla || !r.fechaProximaActividad);
+      document.getElementById("detHistGrupoProximo").classList.toggle("hidden", esFalla || !fechaProx);
       document.getElementById("detHistGrupoPrioridad").classList.toggle("hidden", !esFalla);
 
       if (esFalla) {
         document.getElementById("detHistPrioridad").textContent = r.prioridad || "Media";
       } else {
         document.getElementById("detHistRepuestos").textContent = repuestosTxt;
-        document.getElementById("detHistProximo").textContent = r.fechaProximaActividad
-          ? `${r.proximaActividad || "Mantenimiento preventivo"} (${r.fechaProximaActividad})`
+        document.getElementById("detHistProximo").textContent = fechaProx
+          ? `${r.proximaActividad || "Mantenimiento preventivo"} (${fechaProx})`
           : "No aplica";
       }
 
@@ -1332,10 +1428,10 @@
         }
       });
 
-      document.getElementById("editHistFecha").value = r.fechaServicio || "";
+      document.getElementById("editHistFecha").value = formatearFechaCorta(r.fechaServicio);
       document.getElementById("editHistDesc").value = r.descripcion || r.observaciones || "";
       document.getElementById("editHistRepuestos").value = repuestosTxt;
-      document.getElementById("editHistProximo").value = r.fechaProximaActividad || "";
+      document.getElementById("editHistProximo").value = formatearFechaCorta(r.fechaProximaActividad);
       document.getElementById("editHistPrioridad").value = r.prioridad || "Media";
 
       document.getElementById("editHistGrupoRepuestos").classList.toggle("hidden", esFalla);
@@ -1358,10 +1454,10 @@
 
       const motivo = r.motivoOSrvicio || "Servicio";
       const esFalla = motivo.toLowerCase().includes("falla");
-      const fechaServicio = document.getElementById("editHistFecha").value.trim() || r.fechaServicio;
+      const fechaServicio = formatearFechaCorta(document.getElementById("editHistFecha").value.trim()) || formatearFechaCorta(r.fechaServicio);
       const descripcion = document.getElementById("editHistDesc").value.trim();
       const repuestos = document.getElementById("editHistRepuestos").value.trim();
-      const fechaProximaActividad = esFalla ? "" : document.getElementById("editHistProximo").value.trim();
+      const fechaProximaActividad = esFalla ? "" : formatearFechaCorta(document.getElementById("editHistProximo").value.trim());
       const prioridad = esFalla ? document.getElementById("editHistPrioridad").value : "";
 
       const observaciones = esFalla
@@ -1408,7 +1504,7 @@
       const eq = _historialActualEquipo;
       if (!r || !eq) return;
 
-      if (!confirm(`¿Seguro que deseas eliminar este registro (${r.motivoOSrvicio || "Servicio"} del ${r.fechaServicio || ""})?`)) {
+      if (!confirm(`¿Seguro que deseas eliminar este registro (${r.motivoOSrvicio || "Servicio"} del ${formatearFechaCorta(r.fechaServicio)})?`)) {
         return;
       }
 
@@ -1548,7 +1644,7 @@
       btn.textContent = "Guardando...";
 
       const esFalla = state.motivoActual.toLowerCase().includes("falla");
-      const fecha = document.getElementById("srvFecha").value.trim() || hoyFormateado();
+      const fecha = formatearFechaCorta(document.getElementById("srvFecha").value.trim()) || hoyFormateado();
       const ubicacion = document.getElementById("srvUbicacion").value.trim() || eq.ubicacion;
       const usuarioNombre = (state.usuarioActual && (state.usuarioActual.nombre || state.usuarioActual.usuario)) || "Web";
 
@@ -1687,7 +1783,7 @@
       document.getElementById("eqNombre").value = eq.equipo || "";
       document.getElementById("eqCarac").value = eq.caracteristicas || "";
       document.getElementById("eqUbicacion").value = eq.ubicacion || "";
-      document.getElementById("eqFechaAdq").value = eq.fechaAdquisicion || "";
+      document.getElementById("eqFechaAdq").value = formatearFechaCorta(eq.fechaAdquisicion);
       abrirModal("modalEquipo");
     }
 
@@ -1702,7 +1798,7 @@
         equipo,
         caracteristicas: document.getElementById("eqCarac").value.trim(),
         ubicacion: document.getElementById("eqUbicacion").value.trim(),
-        fechaAdquisicion: document.getElementById("eqFechaAdq").value.trim(),
+        fechaAdquisicion: formatearFechaCorta(document.getElementById("eqFechaAdq").value.trim()),
         status: "OPERATIVO"
       };
 
