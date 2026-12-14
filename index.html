@@ -482,9 +482,8 @@
 
       <button class="btn btn-primary btn-full" onclick="iniciarSesion()">Ingresar</button>
 
-      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="margin-top:14px;display:flex;justify-content:center;align-items:center;">
         <span id="syncLoginStatus" style="font-size:12px;color:var(--muted);">Conectando...</span>
-        <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="abrirModalUrl()">URL Script</button>
       </div>
     </div>
   </div>
@@ -498,11 +497,18 @@
           <div id="userSubtitle" class="brand-sub">Cargando...</div>
         </div>
         <div class="icon-actions">
-          <button id="btnNuevoEquipoTop" class="icon-btn accent hidden" title="Nuevo equipo" onclick="abrirModalEquipo()">＋</button>
-          <button id="btnUsuariosTop" class="icon-btn blue hidden" title="Usuarios" onclick="abrirModalUsuarios()">👥</button>
-          <button class="icon-btn" title="Sincronizar" onclick="cargarDatos(true)">↻</button>
-          <button class="icon-btn" title="Configurar URL" onclick="abrirModalUrl()">⚙</button>
-          <button class="icon-btn" title="Cerrar sesión" onclick="cerrarSesion()">⎋</button>
+          <button id="btnNuevoEquipoTop" class="icon-btn accent hidden" title="Nuevo equipo" onclick="abrirModalEquipo()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+          <button id="btnUsuariosTop" class="icon-btn blue hidden" title="Usuarios" onclick="abrirModalUsuarios()">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+          <button class="icon-btn" title="Sincronizar" onclick="cargarDatos(true)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button class="icon-btn" title="Cambiar de usuario" onclick="abrirModalCambiarUsuario()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -870,29 +876,31 @@
     </div>
   </div>
 
-  <!-- MODAL URL DE APPS SCRIPT -->
-  <div id="modalUrl" class="modal-backdrop">
+  <!-- MODAL CAMBIAR DE USUARIO -->
+  <div id="modalCambiarUsuario" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
-        <h2 class="modal-title">Conexión Google Apps Script</h2>
-        <button class="icon-btn" onclick="cerrarModal('modalUrl')">✕</button>
+        <h2 class="modal-title">Cambiar de usuario</h2>
+        <button class="icon-btn" onclick="cerrarModal('modalCambiarUsuario')">✕</button>
       </div>
-      <div class="field">
-        <label>URL de implementación Web App (/exec)</label>
-        <input id="inputScriptUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+      <p id="cambiarUsuarioTexto" style="font-size:14px;color:var(--muted);line-height:1.45;margin:0 0 18px;">
+        ¿Deseas cerrar la sesión actual para ingresar con otro usuario?
+      </p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalCambiarUsuario')">Cancelar</button>
+        <button class="btn btn-danger" onclick="cerrarSesion()">Cerrar sesión</button>
       </div>
-      <button class="btn btn-primary btn-full" onclick="guardarUrlScript()">Guardar y Sincronizar</button>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
-    // PEGA AQUÍ TU URL DE APPS SCRIPT POR DEFECTO PARA QUE NO TENGAS QUE ESCRIBIRLA EN CADA DISPOSITIVO:
+    // URL DE APPS SCRIPT FIJA PARA TODOS LOS DISPOSITIVOS:
     const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeBTUve60qMMHyU8UcP4qfezJkt07l6GAxuYx2CUj_eXiKTyIzH5-pXn7oGbvh7J0X7g/exec";
 
     let state = {
-      scriptUrl: localStorage.getItem("servmtto_url") || DEFAULT_SCRIPT_URL,
+      scriptUrl: DEFAULT_SCRIPT_URL,
       equipos: [],
       servicios: [],
       usuarios: [],
@@ -942,20 +950,6 @@
     function abrirModal(id) { document.getElementById(id).classList.add("open"); }
     function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    function abrirModalUrl() {
-      document.getElementById("inputScriptUrl").value = state.scriptUrl;
-      abrirModal("modalUrl");
-    }
-
-    function guardarUrlScript() {
-      const val = document.getElementById("inputScriptUrl").value.trim();
-      if (!val) return toast("Ingresa una URL válida");
-      state.scriptUrl = val;
-      localStorage.setItem("servmtto_url", val);
-      cerrarModal("modalUrl");
-      cargarDatos(true);
-    }
-
     async function apiGet() {
       if (window.google && google.script && google.script.run) {
         return new Promise((resolve, reject) => {
@@ -987,11 +981,6 @@
       const statusEl = document.getElementById("syncLoginStatus");
       if (statusEl) statusEl.textContent = "Sincronizando...";
 
-      if (!state.scriptUrl || state.scriptUrl.includes("TU_ID_DE_DESPLIEGUE")) {
-        if (statusEl) statusEl.textContent = "Configura la URL del Script ⚙";
-        return;
-      }
-
       try {
         const data = await apiGet();
         if (!data || !data.ok) throw new Error((data && data.error) || "Error de respuesta");
@@ -1005,7 +994,7 @@
         renderEquipos();
         if (notificar) toast("Datos sincronizados con Google Sheets");
       } catch (e) {
-        if (statusEl) statusEl.textContent = "Sin conexión con el script";
+        if (statusEl) statusEl.textContent = "Sin conexión con el servidor";
         if (notificar) toast("Error al sincronizar: " + e.message);
       }
     }
@@ -1032,7 +1021,15 @@
       mostrarApp();
     }
 
+    function abrirModalCambiarUsuario() {
+      const nombre = (state.usuarioActual && (state.usuarioActual.nombre || state.usuarioActual.usuario)) || "actual";
+      document.getElementById("cambiarUsuarioTexto").textContent =
+        `Sesión activa como ${nombre}. Si continúas, se cerrará esta sesión para ingresar con otro usuario.`;
+      abrirModal("modalCambiarUsuario");
+    }
+
     function cerrarSesion() {
+      cerrarModal("modalCambiarUsuario");
       state.usuarioActual = null;
       localStorage.removeItem("servmtto_session");
       document.getElementById("appView").classList.add("hidden");
@@ -1747,6 +1744,8 @@
       if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
+
+      localStorage.removeItem("servmtto_url");
 
       const lastUser = localStorage.getItem("servmtto_last_user");
       if (lastUser) document.getElementById("loginUser").value = lastUser;
