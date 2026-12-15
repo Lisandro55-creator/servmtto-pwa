@@ -510,6 +510,54 @@ html, body {
     }
 
     .hidden { display: none !important; }
+
+    /* Restaurar bordes definidos y tamaño uniforme de texto en tarjetas */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.eq-desc {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.eq-bottom-meta {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.eq-last-mtto {
+  font-size: 13.5px;
+  line-height: 1.4;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 7px 11px;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 14px;
+  }
+  .card {
+    padding: 14px 15px;
+    border-radius: 16px;
+  }
+  .eq-title-line {
+    font-size: 16px;
+  }
+  .eq-desc,
+  .eq-bottom-meta,
+  .eq-last-mtto {
+    font-size: 13.5px;
+  }
+  .chip {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+}
   </style>
 </head>
 <body>
