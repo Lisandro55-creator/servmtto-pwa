@@ -571,7 +571,20 @@ html, body {
     justify-content: center;
     white-space: nowrap;
   }
-} 
+}
+
+    .chip {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .chips-row {
+    position: relative;
+    padding-right: 26px;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+}
   </style>
 </head>
 <body>
