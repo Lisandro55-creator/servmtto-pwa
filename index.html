@@ -573,13 +573,19 @@ html, body {
   }
 }
 
-    .chip {
-  width: 100%; justify-content: center;
-}
-
-@media (max-width: 480px) {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); 
-  -webkit-mask-image: none; mask-image: none; padding-right: 0;
+   @media (max-width: 480px) {
+  .chips-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-right: 0;
+  }
+  .chips-row .chip {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
   }
 }
   </style>
