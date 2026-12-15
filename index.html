@@ -574,15 +574,12 @@ html, body {
 }
 
     .chip {
-  flex-shrink: 0;
+  width: 100%; justify-content: center;
 }
 
 @media (max-width: 480px) {
-  .chips-row {
-    position: relative;
-    padding-right: 26px;
-    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
-    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); 
+  -webkit-mask-image: none; mask-image: none; padding-right: 0;
   }
 }
   </style>
