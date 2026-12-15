@@ -35,13 +35,38 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 92px;
-    }
+    html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.container, .topbar, .topbar-inner, .grid, .card, .card-head, .eq-bottom-meta {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 12px;
+  }
+  .brand-title {
+    font-size: 18px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .chip {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .card {
+    padding: 13px 14px;
+  }
+  .eq-title-line {
+    font-size: 15px;
+  }
+}
 
     .container {
       max-width: 960px;
