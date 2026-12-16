@@ -1206,7 +1206,7 @@ function formatearFechaCorta(valor) {
     function abrirModalCambiarUsuario() {
       const nombre = (state.usuarioActual && (state.usuarioActual.nombre || state.usuarioActual.usuario)) || "actual";
       document.getElementById("cambiarUsuarioTexto").textContent =
-        `Sesión activa como ${nombre}. Si continúas, se cerrará esta sesión para ingresar con otro usuario.`;
+        `Sesión activa como ${nombre}. Desea cerrar la sesión?`;
       abrirModal("modalCambiarUsuario");
     }
 
