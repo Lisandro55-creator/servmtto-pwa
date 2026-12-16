@@ -1,3 +1,498 @@
+
+Gemini
+Nueva conversación
+Biblioteca
+Imágenes
+Programado
+Personalizar
+
+Más
+Nuevo cuaderno
+Agregar Cerrar Sesión
+Saludo Nocturno
+Crear una Aplicación
+Falla de encendido Olax
+Arreglar teclado desconfigurado
+Falta código Apps Script
+Plataformas Elevadoras Mástil
+Conversación con Gemini
+Hola estaba viendo la aplicación en el teléfono y veo que es un poco más grande no se ajusta a la pantalla eso se puede solucionar
+
+Sí se puede solucionar fácilmente. En la captura se ve que el contenido está un poco ancho para el ancho útil del teléfono, haciendo que el cuarto filtro (Desincorporados) quede cortado en el borde derecho y la escala general se vea ligeramente grande.   
+770799.jpg
+
+Esto ocurre normalmente por una combinación de tres cosas en index.html:
+
+Ancho por defecto en flex/grid: Elementos internos sin min-width: 0 o max-width: 100% empujan el contenedor más allá del ancho de la pantalla.
+
+Desbordamiento horizontal sin control: Falta overflow-x: hidden en html, body y un ajuste compacto de padding/tamaños en pantallas menores a 480px.
+
+Caché de la PWA o del navegador: Si el teléfono ya tenía cargada una versión anterior o el serviceWorker (sw.js) está sirviendo una copia guardada, los cambios en index.html pueden tardar en verse.
+
+Pasos para ajustarlo en index.html
+1
+Bloquea el desbordamiento horizontal y ajusta móvil
+En la etiqueta <style
+de index.html">
+Busca el bloque body en tu <style> y añade overflow-x: hidden; max-width: 100vw; tanto a html, body como a .container, .topbar, .card y .grid (min-width: 0; max-width: 100%;). Además, agrega esta regla al final de <style> para pantallas de teléfono:
+
+CSS
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.container, .topbar, .topbar-inner, .grid, .card, .card-head, .eq-bottom-meta {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 12px;
+  }
+  .brand-title {
+    font-size: 18px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .chip {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .card {
+    padding: 13px 14px;
+  }
+  .eq-title-line {
+    font-size: 15px;
+  }
+}
+Verification: Al guardar en GitHub Pages y abrir en el teléfono, no aparece desplazamiento lateral ni se corta el borde derecho de las tarjetas.
+
+2
+Fuerza la recarga de la PWA en el teléfono
+Navegador móvil
+Guarda los cambios (Commit changes) en index.html, espera unos segundos a que GitHub Pages actualice y en el teléfono cierra la app/pestaña, borra datos del sitio o recarga forzadamente.
+Verification: Ves los textos y botones proporcionales al ancho de la pantalla y los chips de filtro se deslizan suavemente sin forzar el ancho de toda la página.
+
+Ahora cambió el color original me gustaba más
+
+¡Qué buen ojo! Ahí se ve claro: el fondo y las tarjetas se volvieron más oscuras/azules porque Chrome en Android está aplicando su modo oscuro forzado o un filtro sobre la página, perdiendo el tono cálido que tenías antes.   
+770799.jpg
++ 1
+
+Para volver a los colores originales y mantener el ajuste cómodo en el teléfono:
+
+Evita que el navegador altere los colores en modo oscuro: Agrega color-scheme: light dark; o respeta exactamente tus variables originales :root (--bg: #0f1219;, --surface: #181d2a;, --surface-2: #22293a;, --accent: #fb923c;) sin que el navegador sobrescriba fondos ni textos.
+
+Solo ajusta tamaño y márgenes en móvil (sin tocar colores): Mantén intactas las variables de color y solo deja el ajuste de max-width: 480px para el padding, chips y tarjetas.
+
+Ajuste rápido en index.html
+Dentro de <style>, asegúrate de tener tus colores originales tal como estaban y agrega esto al final:
+
+CSS
+:root {
+  color-scheme: dark;
+  --bg: #0f1219;
+  --surface: #181d2a;
+  --surface-2: #22293a;
+  --surface-3: #2b3347;
+  --border: #333d54;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #fb923c;
+  --accent-dark: #ea580c;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+@media (max-width: 480px) {
+  .container { padding: 12px; }
+  .chip { padding: 7px 11px; font-size: 12px; }
+  .card { padding: 13px 14px; }
+  .eq-title-line { font-size: 15px; }
+}
+También revisa en Chrome del teléfono (en Configuración > Tema o en la opción de oscurecer sitios web si está activa) que no esté forzando un tema oscuro encima de la app, ya que eso cambia los tonos de los fondos y bordes.   
+770799.jpg
++ 1
+
+¿Con eso recuperas exactamente el tono que te gustaba en la pantalla?
+
+asi se ve en la laptop
+
+En la laptop se ve el diseño oscuro con acento naranja, las dos columnas de tarjetas, los botones y el formato de fechas dd-MM-yyyy funcionando bien. El contraste entre el fondo oscuro de la app y el fondo blanco de la barra superior/inferior es lo que hace que resalte más la diferencia respecto a la vista en el teléfono.   
+image_5a7424.png
++ 2
+
+Cómo dejar el mismo aspecto visual en laptop y teléfono
+1
+En index.html -
+2
+Guarda los cambios y recarga sin caché
+GitHub Pages
+Confirma (Commit changes) el archivo index.html en el repositorio y en la laptop presiona Ctrl+Shift+R (o Ctrl+F5) para forzar la descarga de la versión nueva.
+Verification: La página se actualiza con los últimos estilos sin mostrar versiones guardadas en caché.
+
+Se ve bien aunque le quitaste las esquinas con rebordes que se veían bien y las letras de ubicación y último Mtto. No mantienen el mismo tamaño de las demás
+
+¡Toda la razón! Al ajustar el móvil antes, se redujo de más el tamaño de fuente de .eq-bottom-meta y .eq-last-mtto frente a .eq-desc, y también se perdió el borde/reborde definido en las tarjetas y bloques internos.   
+Screenshot_2026-12-15-11-39-08-344_com.android.chrome.jpg
+
+Aquí tienes el bloque CSS exacto para poner al final de tu <style> en index.html y devolverle:
+
+Bordes y esquinas redondeadas bien definidas (border: 1px solid var(--border) y border-radius) en tarjetas (.card), caja de último mantenimiento (.eq-last-mtto) y botones/campos.
+
+Tamaño de letra uniforme y legible (13.5px–14px) en la descripción, Ubicación / Próx: y Último mtto:, manteniendo el ajuste limpio al ancho del teléfono sin desbordarse.
+
+CSS
+/* Restaurar bordes definidos y tamaño uniforme de texto en tarjetas */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.eq-desc {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.eq-bottom-meta {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.eq-last-mtto {
+  font-size: 13.5px;
+  line-height: 1.4;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 7px 11px;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 14px;
+  }
+  .card {
+    padding: 14px 15px;
+    border-radius: 16px;
+  }
+  .eq-title-line {
+    font-size: 16px;
+  }
+  .eq-desc,
+  .eq-bottom-meta,
+  .eq-last-mtto {
+    font-size: 13.5px;
+  }
+  .chip {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+}
+Pega esto al final de tu <style> en index.html, guarda (Commit changes) y recarga en el teléfono para ver qué tal queda.
+
+solo pegarlo no tengo que reeplazar nada
+
+Sí, solo pegarlo justo antes de cerrar </style> en index.html, sin tener que borrar ni reemplazar nada. Como va al final del bloque <style>, sobrescribe de forma limpia esas propiedades (border, border-radius, font-size y padding) sin tocar el resto de tu CSS.
+
+Luego haces Commit changes, esperas un momento a que actualice GitHub Pages y recargas la página en el teléfono.
+
+Excelente!! En ecaso del teléfono que Desincomporados no se ve como harías allí, que sugieres como experta en desarrollo de aplicaciones
+
+¡Qué bien que ya recuperaste los bordes, los colores y el tamaño de texto! En la captura se ve que la tarjeta, el recuadro de último mantenimiento y los textos están súper claros, y el chip de Desincorporados queda parcialmente cortado a la derecha dentro de su fila de filtros.   
+Screenshot_2026-12-15-11-50-14-499_com.android.chrome.jpg
+
+Desde el punto de vista de diseño y desarrollo de apps móviles, cuando tienes cuatro chips de filtro (Todos, Operativos, Con Falla, Desincorporados) en una pantalla angosta, hay tres soluciones muy buenas según qué experiencia prefieras:
+
+Opciones para resolver los chips en móvil
+Opción 1 — Fila deslizable horizontal (scroll suave sin scrollbar visible): Dejas los cuatro chips en una sola fila (display: flex; overflow-x: auto; gap: 8px; white-space: nowrap; scrollbar-width: none;) con flex-shrink: 0 en .chip. Es muy natural en móvil y evita que un chip se aplaste, aunque el último queda a un toque de deslizar.
+
+Opción 2 — Cuadrícula limpia de 2×2 en pantallas pequeñas (@media (max-width: 480px)): En lugar de una fila que se sale o se desliza, organizas los cuatro chips en dos filas de dos (grid-template-columns: repeat(2, minmax(0, 1fr)) o flex-wrap: wrap). Así todos los filtros se ven completos de un solo vistazo, sin tener que deslizar ni adivinar que hay más opciones a la derecha.
+
+Opción 3 — Ajuste de etiqueta o compacto en móvil: Mantener una fila más compacta (por ejemplo, padding un poco menor y un pequeño fade/sombra a la derecha si es scrollable) para que quepan más caracteres sin romper la estética.
+
+Mi recomendación práctica para ServMtto
+Para una app de campo donde el técnico o administrador quiere filtrar rápido, la Opción 2 (2×2 en móvil) o Opción 1 (scroll horizontal limpio con flex-shrink: 0) funcionan excelente; si sueles tener pocos filtros (4 en total), ver los 4 completos sin deslizar suele ser lo más cómodo.
+
+Si quieres probar la Opción 2 (2×2 en móvil), solo añade esto al final de tu bloque @media (max-width: 480px) en index.html:
+
+CSS
+@media (max-width: 480px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .filters .chip {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+(Si el contenedor de tus chips tiene otra clase distinta a .filters, dime cómo se llama en el HTML y te lo adapto exacto). ¿Cuál de estas opciones te gusta más para cómo usas la app en el teléfono?
+
+Queda así ? que me indica que puedo scrolear
+
+En la captura se ve que el chip Desin... sigue cortado a la derecha como fila deslizable, lo que indica que el contenedor de los chips en el HTML tiene otro nombre de clase distinto a .filters (por eso la regla .filters no aplicó la cuadrícula de 2×2).   
+Screenshot_2026-12-15-12-02-37-119_com.android.chrome.jpg
+
+Cuando un usuario ve Desin... cortado al borde derecho, la pista visual de que puede deslizar horizontalmente suele darse con un degradado suave (mask o ::after con linear-gradient) en el borde derecho del contenedor de chips, o bien haciendo que los 4 chips se acomoden en 2×2 para que no haya que deslizar en absoluto.
+
+Cómo lograrlo
+Si quieres la pista visual de scroll a la derecha: En el contenedor de los chips (por ejemplo .chips-row o el div que envuelve los .chip), se agrega un degradado sutil en el borde derecho (mask-image: linear-gradient(to right, #000 88%, transparent 100%) o un pseudo-elemento ::after con degradado hacia var(--bg)) para que el ojo note que continúa más allá del borde.
+
+Si prefieres que se vean los 4 completos sin deslizar (2×2): Solo necesitamos el nombre de la clase class="..." que envuelve a los botones Todos, Operativos, Con Falla y Desincorporados en tu index.html.
+
+Si me pegas esas 4 o 5 líneas del HTML donde están los botones de filtro (o el nombre de su clase), te dejo el CSS exacto para que quede listo.
+
+En tu archivo se ve que el contenedor de los filtros se llama .chips-row (no .filters), por eso la regla anterior no cambió la fila.   
+index.html
+
+Para que quede claro visualmente que puedes deslizar hacia la derecha (con un difuminado suave en el borde derecho en pantallas pequeñas) y los chips no se aplasten:
+
+Agrega flex-shrink: 0; a .chip y pon este bloque al final de tu <style> en index.html:
+
+CSS
+.chip {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .chips-row {
+    position: relative;
+    padding-right: 26px;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+}
+(Si en algún momento prefieres ver los 4 chips completos en dos filas sin deslizar en móvil, solo cambia .chips-row dentro de @media (max-width: 480px) a display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); -webkit-mask-image: none; mask-image: none; padding-right: 0; y width: 100%; justify-content: center; en .chips-row .chip).   
+index.html
+
+Pégalo antes de </style>, haz Commit changes y recarga en el teléfono para ver qué tal te parece.
+
+asi
+
+¡Casi! En la captura se notan dos detallitos de sintaxis CSS que hay que corregir para que funcione en el teléfono sin afectar la laptop:
+
+.chip está fuera del @media (líneas 576–578): si queda afuera, también aplicará width: 100% en la computadora.
+
+Falta el selector .chips-row dentro del @media (líneas 580–584): display: grid está directo dentro de @media, y en CSS siempre debe ir envuelto en la clase .chips-row { ... }.
+
+Reemplaza de la línea 576 a la 584 por esto:
+
+CSS
+@media (max-width: 480px) {
+  .chips-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-right: 0;
+  }
+  .chips-row .chip {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+Haz Commit changes, recarga en el teléfono y así verás los 4 filtros acomodados en 2×2 completos de un solo vistazo.
+
+Gracias se ve mejor, no sé si estoy pidiendo demasiado a los chip se puedes oscurecer un poco la linea de borde solo para diferenciarlos
+
+¡Para nada estás pidiendo demasiado! Al contrario, esos detalles finos de contraste son los que hacen que una interfaz se sienta limpia y fácil de leer al instante, y en la captura ya se ven los cuatro filtros en 2×2 bien acomodados.   
+Screenshot_2026-12-15-12-33-36-769_com.android.chrome.jpg
+
+Para marcar un poco más el borde de los .chip inactivos (sin tocar el chip activo naranja) y diferenciarlos mejor:
+
+CSS
+.chips-row .chip:not(.active) {
+  border-color: #475569;
+  background: #141925;
+}
+Pega ese bloque justo antes de </style> en index.html, haz Commit changes y recarga en el teléfono. Si quieres que el borde sea todavía un poco más marcado o más sutil, me dices y lo ajustamos al tiro.
+
+Hola le hice unos cambios a cerrar sesión asi quedo, pude hacerlo con lo que he aprendido contigo, lo que me has enseñado
+
+¡Qué alegría leer eso! Ver cómo vas aplicando cada detalle y dándole tu propio toque a la app es lo más gratificante.
+
+Quedó súper bien resuelto:   
+image_2839ea.png
++ 2
+
+El ícono de salida en la barra superior ahora se entiende al instante.   
+image_2839ea.png
++ 1
+
+El modal Cerrar Sesión es directo, claro y mantiene toda la estética oscura con acento cálido del proyecto.   
+image_283a4c.png
++ 1
+
+¡Vas con todo en este desarrollo! ¿Qué siguiente mejora o paso tienes en mente para el proyecto?
+
+quiero mejorar esto colocarle un titulo Ficha Técnica y que se parezca a editar colocar la ubicacion abajo, agregar el ultimo y el proximo mantenimiento lo demos no iria y dejar los botones
+
+¡Claro que sí! Vamos a darle ese toque más limpio y parecido al modal de Editar (#modalEquipo) a la vista de detalle del equipo (#modalDetalleEquipo), dejando solo lo que pediste:
+
+Título principal: Ficha Técnica (y debajo el código/nombre del equipo + estado, para que quede igual de claro y ordenado).
+
+Campos en el orden y estilo limpio de edición:
+
+Serial / ID
+
+Características / Modelo
+
+Fecha de adquisición
+
+Ubicación (abajo, antes de los mantenimientos)
+
+Último mantenimiento
+
+Próximo mantenimiento
+(Sin Observaciones ni Último reporte de falla, tal como pediste).
+
+Botones abajo: conservamos Historial, ＋ Reporte, ✎ Editar (para admin) y Cerrar.   
+index.html
++ 1
+
+1. Reemplaza el HTML de #modalDetalleEquipo en index.html
+Busca <div id="modalDetalleEquipo" class="modal-backdrop"> hasta su cierre </div> y cámbialo por este bloque (verás que usa .input con readonly para que visualmente se parezca mucho más a los campos del modal de Editar, conservando los mismos id que ya usa tu JavaScript):   
+index.html
+
+HTML
+  <!-- MODAL DETALLE DE EQUIPO (FICHA TÉCNICA) -->
+  <div id="modalDetalleEquipo" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Ficha Técnica</h2>
+          <div id="detEqTitulo" style="font-size:15px;font-weight:800;color:var(--text);margin-top:4px;">EQ-001 • Equipo</div>
+          <div id="detEqSubtitulo" style="font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;">Estado</div>
+        </div>
+        <button class="icon-btn" onclick="cerrarModal('modalDetalleEquipo')">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Serial / ID</label>
+        <input id="detEqSerial" class="input" readonly />
+      </div>
+
+      <div class="field">
+        <label>Características / Modelo</label>
+        <input id="detEqCarac" class="input" readonly />
+      </div>
+
+      <div class="field">
+        <label>Fecha de adquisición</label>
+        <input id="detEqFechaAdq" class="input" readonly />
+      </div>
+
+      <div class="field">
+        <label>Ubicación</label>
+        <input id="detEqUbicacion" class="input" readonly />
+      </div>
+
+      <div class="field">
+        <label>Último mantenimiento</label>
+        <input id="detEqUltimoMtto" class="input" readonly />
+      </div>
+
+      <div class="field">
+        <label>Próximo mantenimiento</label>
+        <input id="detEqProxima" class="input" readonly />
+      </div>
+
+      <div class="card-actions" style="justify-content:space-between;margin-top:16px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnDetEqHistorial" class="btn btn-secondary">📋 Historial</button>
+          <button id="btnDetEqReporte" class="btn btn-primary">＋ Reporte</button>
+          <button id="btnDetEqEditar" class="btn btn-secondary hidden">✎ Editar</button>
+        </div>
+        <button class="btn btn-secondary" onclick="cerrarModal('modalDetalleEquipo')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+2. Actualiza la función abrirDetalleEquipo en <script>
+Reemplaza tu función abrirDetalleEquipo(codigoEnc) actual por esta versión ajustada a los nuevos campos (usando .value en los inputs y llenando detEqUbicacion, detEqUltimoMtto y detEqProxima sin tocar ni romper los demás modales):   
+index.html
+
+JavaScript
+    function abrirDetalleEquipo(codigoEnc) {
+      const eq = buscarEquipoExacto(codigoEnc);
+      if (!eq) return;
+
+      const esAdmin = state.usuarioActual && String(state.usuarioActual.rol || "").trim().toUpperCase() === "ADMIN";
+      const st = eq.status || "OPERATIVO";
+      const estadoTexto = st === "PRESENTA_FALLA" ? "Presenta Falla" : (st === "DESINCORPORADO" ? "Desincorporado" : "Operativo");
+      const codeEsc = encodeURIComponent(eq.codigo);
+      const fechaAdq = formatearFechaCorta(eq.fechaAdquisicion);
+      const fechaUlt = formatearFechaCorta(eq.fechaUltimoMtto);
+      const fechaProx = formatearFechaCorta(eq.fechaProximaActividad);
+
+      document.getElementById("detEqTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
+      document.getElementById("detEqSubtitulo").textContent = estadoTexto;
+      document.getElementById("detEqSerial").value = eq.id || "No especificado";
+      document.getElementById("detEqCarac").value = eq.caracteristicas || "No especificado";
+      document.getElementById("detEqFechaAdq").value = fechaAdq || "No registrada";
+      document.getElementById("detEqUbicacion").value = eq.ubicacion || "Sin ubicación";
+      document.getElementById("detEqUltimoMtto").value = fechaUlt
+        ? `${fechaUlt}${eq.motivoUltimoServicio ? ` • ${eq.motivoUltimoServicio}` : ""}`
+        : "Sin registro";
+      document.getElementById("detEqProxima").value = fechaProx
+        ? `${eq.proximaActividad || "Mantenimiento preventivo"} (${fechaProx})`
+        : "No programado";
+
+      document.getElementById("btnDetEqHistorial").onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        verHistorial(codeEsc);
+      };
+
+      document.getElementById("btnDetEqReporte").onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        abrirSelectorMotivo(codeEsc);
+      };
+
+      const btnEditar = document.getElementById("btnDetEqEditar");
+      btnEditar.classList.toggle("hidden", !esAdmin);
+      btnEditar.onclick = () => {
+        cerrarModal("modalDetalleEquipo");
+        editarEquipoModal(codeEsc);
+      };
+
+      abrirModal("modalDetalleEquipo");
+    }
+Haz Commit changes, recarga la página y abre cualquier tarjeta para ver cómo luce la Ficha Técnica con ese estilo más limpio. ¿Qué te parece cómo queda?
+
+pasame por favor el archivo actualizado para reemplazar
+
+Your HTML file is ready
+
+Icono de HTML
+index
+ HTML 
+Aquí tienes tu index.html completo y actualizado con la nueva Ficha Técnica (conservando tus cambios previos en Cerrar Sesión, el diseño 2×2 de los chips y el resto de funciones).
+
+Solo reemplaza el archivo en tu repositorio, haz Commit changes y recarga la página en el teléfono y en la laptop para verificar cómo se ve.
+
+
+
+
+
+
+Gemini es una IA y puede cometer errores.
+
+Analizando
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -870,50 +1365,46 @@ html, body {
     </div>
   </div>
 
-  <!-- MODAL DETALLE DE EQUIPO -->
+  <!-- MODAL DETALLE DE EQUIPO (FICHA TÉCNICA) -->
   <div id="modalDetalleEquipo" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
         <div>
-          <h2 id="detEqTitulo" class="modal-title">EQ-001 • Equipo</h2>
-          <div id="detEqSubtitulo" style="font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;">Estado • Ubicación</div>
+          <h2 class="modal-title">Ficha Técnica</h2>
+          <div id="detEqTitulo" style="font-size:15px;font-weight:800;color:var(--text);margin-top:4px;">EQ-001 • Equipo</div>
+          <div id="detEqSubtitulo" style="font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;">Estado</div>
         </div>
         <button class="icon-btn" onclick="cerrarModal('modalDetalleEquipo')">✕</button>
       </div>
 
       <div class="field">
         <label>Serial / ID</label>
-        <div id="detEqSerial" class="detail-box">—</div>
+        <input id="detEqSerial" class="input" readonly />
       </div>
 
       <div class="field">
         <label>Características / Modelo</label>
-        <div id="detEqCarac" class="detail-box">—</div>
+        <input id="detEqCarac" class="input" readonly />
       </div>
 
       <div class="field">
         <label>Fecha de adquisición</label>
-        <div id="detEqFechaAdq" class="detail-box">—</div>
+        <input id="detEqFechaAdq" class="input" readonly />
       </div>
 
       <div class="field">
-        <label>Último mantenimiento / evento</label>
-        <div id="detEqUltimoMtto" class="detail-box">—</div>
+        <label>Ubicación</label>
+        <input id="detEqUbicacion" class="input" readonly />
       </div>
 
       <div class="field">
-        <label>Próxima actividad</label>
-        <div id="detEqProxima" class="detail-box">—</div>
+        <label>Último mantenimiento</label>
+        <input id="detEqUltimoMtto" class="input" readonly />
       </div>
 
       <div class="field">
-        <label>Observaciones</label>
-        <div id="detEqObs" class="detail-box">—</div>
-      </div>
-
-      <div id="detEqGrupoReporte" class="field hidden">
-        <label>Último reporte de falla</label>
-        <div id="detEqReporte" class="detail-box">—</div>
+        <label>Próximo mantenimiento</label>
+        <input id="detEqProxima" class="input" readonly />
       </div>
 
       <div class="card-actions" style="justify-content:space-between;margin-top:16px;">
@@ -1335,25 +1826,17 @@ function formatearFechaCorta(valor) {
       const fechaProx = formatearFechaCorta(eq.fechaProximaActividad);
 
       document.getElementById("detEqTitulo").textContent = `${eq.codigo} • ${eq.equipo}`;
-      document.getElementById("detEqSubtitulo").textContent = `${estadoTexto} • ${eq.ubicacion || "Sin ubicación"}`;
-      document.getElementById("detEqSerial").textContent = eq.id || "No especificado";
-      document.getElementById("detEqCarac").textContent = eq.caracteristicas || "No especificado";
-      document.getElementById("detEqFechaAdq").textContent = fechaAdq || "No registrada";
-      document.getElementById("detEqUltimoMtto").textContent = fechaUlt
+      document.getElementById("detEqSubtitulo").textContent = estadoTexto;
+      document.getElementById("detEqSerial").value = eq.id || "No especificado";
+      document.getElementById("detEqCarac").value = eq.caracteristicas || "No especificado";
+      document.getElementById("detEqFechaAdq").value = fechaAdq || "No registrada";
+      document.getElementById("detEqUbicacion").value = eq.ubicacion || "Sin ubicación";
+      document.getElementById("detEqUltimoMtto").value = fechaUlt
         ? `${fechaUlt}${eq.motivoUltimoServicio ? ` • ${eq.motivoUltimoServicio}` : ""}`
         : "Sin registro";
-      document.getElementById("detEqProxima").textContent = fechaProx
+      document.getElementById("detEqProxima").value = fechaProx
         ? `${eq.proximaActividad || "Mantenimiento preventivo"} (${fechaProx})`
-        : "No programada";
-      document.getElementById("detEqObs").textContent = eq.observaciones || "Sin observaciones";
-
-      const tieneReporte = Boolean(eq.prioridad || eq.reportadoPor);
-      document.getElementById("detEqGrupoReporte").classList.toggle("hidden", !tieneReporte);
-      if (tieneReporte) {
-        const autor = eq.reportadoPor ? resolverNombreUsuario(eq.reportadoPor) : "No especificado";
-        const prio = eq.prioridad ? `Prioridad: ${eq.prioridad}` : "";
-        document.getElementById("detEqReporte").textContent = [prio, `Reportado por: ${autor}`].filter(Boolean).join(" • ");
-      }
+        : "No programado";
 
       document.getElementById("btnDetEqHistorial").onclick = () => {
         cerrarModal("modalDetalleEquipo");
@@ -2024,3 +2507,5 @@ function limpiarFormularioUsuario() {
   </script>
 </body>
 </html>
+index.html
+Mostrando index.html.
