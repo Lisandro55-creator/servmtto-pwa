@@ -1017,15 +1017,15 @@ html, body {
   <div id="modalCambiarUsuario" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
-        <h2 class="modal-title">Cambiar de usuario</h2>
+        <h2 class="modal-title">Cerrar Sesión</h2>
         <button class="icon-btn" onclick="cerrarModal('modalCambiarUsuario')">✕</button>
       </div>
       <p id="cambiarUsuarioTexto" style="font-size:14px;color:var(--muted);line-height:1.45;margin:0 0 18px;">
-        ¿Deseas cerrar la sesión actual para ingresar con otro usuario?
+        ¿Deseas cerrar la sesión actual?
       </p>
       <div style="display:flex;gap:10px;justify-content:flex-end;">
         <button class="btn btn-secondary" onclick="cerrarModal('modalCambiarUsuario')">Cancelar</button>
-        <button class="btn btn-danger" onclick="cerrarSesion()">Cerrar sesión</button>
+        <button class="btn btn-danger" onclick="cerrarSesion()">Aceptar</button>
       </div>
     </div>
   </div>
