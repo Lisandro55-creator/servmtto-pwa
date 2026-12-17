@@ -592,6 +592,23 @@ html, body {
   border-color: #475569;
   background: #141925;
 }
+  
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+.modal {
+  overflow-x: hidden;
+  max-width: min(480px, calc(100vw - 24px));
+}
+
+.textarea {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  resize: vertical;
+}
+
   </style>
 </head>
 <body>
@@ -738,7 +755,7 @@ html, body {
 
           <div class="field">
             <label>Repuestos utilizados</label>
-            <input id="srvRepuestos" class="input" placeholder="Ej. Sin repuestos / Filtro / Gas" />
+            <textarea id="srvRepuestos" class="textarea" rows="2" style="min-height:58px;" placeholder="Ej. Sin repuestos / Filtro / Gas"></textarea>
           </div>
 
           <div id="bloqueFrecuencia">
@@ -751,7 +768,7 @@ html, body {
 
           <div class="field">
             <label>Observaciones adicionales</label>
-            <input id="srvObs" class="input" />
+            <textarea id="srvObs" class="textarea" rows="2" style="min-height:58px;" placeholder="Observaciones adicionales..."></textarea>
           </div>
         </div>
 
@@ -845,7 +862,7 @@ html, body {
 
         <div id="editHistGrupoRepuestos" class="field">
           <label>Repuestos</label>
-          <input id="editHistRepuestos" class="input" />
+          <textarea id="editHistRepuestos" class="textarea" rows="2" style="min-height:58px;"></textarea>
         </div>
 
         <div id="editHistGrupoProximo" class="field">
@@ -944,7 +961,7 @@ html, body {
       </div>
       <div class="field">
         <label>Características / Modelo</label>
-        <input id="eqCarac" class="input" placeholder="Ej. Split 18.000 BTU" />
+        <textarea id="eqCarac" class="textarea" rows="3" style="min-height:68px;" placeholder="Ej. Split 18.000 BTU"></textarea>
       </div>
       <div class="field">
         <label>Ubicación</label>
